@@ -1,0 +1,12 @@
+{
+  "vendor/st/stm32f4xx.h": "https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f4xx.h",
+  "vendor/st/stm32f407xx.h": "https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/stm32f407xx.h",
+  "vendor/st/system_stm32f4xx.h": "https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/Include/system_stm32f4xx.h",
+  "vendor/st/LICENSE.md": "https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-f4/master/LICENSE.md",
+  "vendor/cmsis/core_cm4.h": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/core_cm4.h",
+  "vendor/cmsis/cmsis_version.h": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/cmsis_version.h",
+  "vendor/cmsis/cmsis_compiler.h": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/cmsis_compiler.h",
+  "vendor/cmsis/cmsis_gcc.h": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/cmsis_gcc.h",
+  "vendor/cmsis/mpu_armv7.h": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/mpu_armv7.h",
+  "vendor/cmsis/LICENSE.txt": "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/LICENSE.txt"
+}

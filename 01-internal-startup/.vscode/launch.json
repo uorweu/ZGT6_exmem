@@ -1,0 +1,40 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "cwd": "${workspaceRoot}",
+            "executable": "./bin/executable.elf",
+            "name": "Debug with OpenOCD",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "configFiles": [],
+            "searchDir": [],
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none"
+        },
+        {
+            "name": "Debug bootstrap",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/bootstrap.elf",
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+            "armToolchainPath": "/home/norman/dev/toolchains/stm32/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin",
+            "runToEntryPoint": "blink"
+        },
+        {
+    "name": "Debug custom startup",
+    "type": "cortex-debug",
+    "request": "launch",
+    "cwd": "${workspaceFolder}/01-custom-startup",
+    "executable": "${workspaceFolder}/01-custom-startup/custom_startup.elf",
+    "servertype": "external",
+    "gdbTarget": "localhost:3333",
+    "armToolchainPath": "/home/norman/dev/toolchains/stm32/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin",
+    "runToEntryPoint": "Reset_Handler"
+}
+        
+    ]
+}

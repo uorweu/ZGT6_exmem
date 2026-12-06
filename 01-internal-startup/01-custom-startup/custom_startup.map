@@ -1,0 +1,237 @@
+
+Merging object attributes
+
+
+Discarded input sections
+
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+ .group         0x00000000        0xc /tmp/cc94VOXB.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+CCMRAM           0x10000000         0x00010000         xrw
+RAM              0x20000000         0x00020000         xrw
+ROM              0x08000000         0x00100000         xr
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD /tmp/ccb9mfAi.o
+LOAD /tmp/cc94VOXB.o
+                0x20020000                        _estack = (ORIGIN (RAM) + LENGTH (RAM))
+                0x00000200                        _Min_Heap_Size = 0x200
+                0x00000400                        _Min_Stack_Size = 0x400
+
+.isr_vector     0x08000000      0x188
+                0x08000000                        . = ALIGN (0x4)
+ *(.isr_vector)
+ .isr_vector    0x08000000      0x188 /tmp/ccb9mfAi.o
+                0x08000000                g_pfnVectors
+                0x08000188                        . = ALIGN (0x4)
+
+.text           0x08000188      0x3e0
+                0x08000188                        . = ALIGN (0x4)
+ *(.text)
+ .text          0x08000188        0x0 /tmp/ccb9mfAi.o
+ .text          0x08000188      0x39c /tmp/cc94VOXB.o
+                0x0800026c                main
+ *(.text*)
+ .text.Reset_Handler
+                0x08000524       0x40 /tmp/ccb9mfAi.o
+                0x08000524                Reset_Handler
+ .text.Default_Handler
+                0x08000564        0x2 /tmp/ccb9mfAi.o
+                0x08000564                Default_Handler
+ *(.glue_7)
+ .glue_7        0x08000566        0x0 linker stubs
+ *(.glue_7t)
+ .glue_7t       0x08000566        0x0 linker stubs
+ *(.eh_frame)
+ *(.init)
+ *(.fini)
+                0x08000568                        . = ALIGN (0x4)
+ *fill*         0x08000566        0x2 
+                0x08000568                        _etext = .
+
+.vfp11_veneer   0x08000568        0x0
+ .vfp11_veneer  0x08000568        0x0 linker stubs
+
+.v4_bx          0x08000568        0x0
+ .v4_bx         0x08000568        0x0 linker stubs
+
+.iplt           0x08000568        0x0
+ .iplt          0x08000568        0x0 /tmp/ccb9mfAi.o
+
+.rel.dyn        0x08000568        0x0
+ .rel.iplt      0x08000568        0x0 /tmp/ccb9mfAi.o
+
+.rodata         0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+ *(.rodata)
+ *(.rodata*)
+                0x08000568                        . = ALIGN (0x4)
+
+.ARM.extab      0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+ *(.ARM.extab* .gnu.linkonce.armextab.*)
+                0x08000568                        . = ALIGN (0x4)
+
+.ARM            0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+                0x08000568                        __exidx_start = .
+ *(.ARM.exidx*)
+                0x08000568                        __exidx_end = .
+                0x08000568                        . = ALIGN (0x4)
+
+.preinit_array  0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+                [!provide]                        PROVIDE (__preinit_array_start = .)
+ *(.preinit_array*)
+                [!provide]                        PROVIDE (__preinit_array_end = .)
+                0x08000568                        . = ALIGN (0x4)
+
+.init_array     0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+                [!provide]                        PROVIDE (__init_array_start = .)
+ *(SORT_BY_NAME(.init_array.*))
+ *(.init_array*)
+                [!provide]                        PROVIDE (__init_array_end = .)
+                0x08000568                        . = ALIGN (0x4)
+
+.fini_array     0x08000568        0x0
+                0x08000568                        . = ALIGN (0x4)
+                [!provide]                        PROVIDE (__fini_array_start = .)
+ *(SORT_BY_NAME(.fini_array.*))
+ *(.fini_array*)
+                [!provide]                        PROVIDE (__fini_array_end = .)
+                0x08000568                        . = ALIGN (0x4)
+                0x08000568                        _sidata = LOADADDR (.data)
+
+.data           0x20000000        0x0 load address 0x08000568
+                0x20000000                        . = ALIGN (0x4)
+                0x20000000                        _sdata = .
+ *(.data)
+ .data          0x20000000        0x0 /tmp/ccb9mfAi.o
+ .data          0x20000000        0x0 /tmp/cc94VOXB.o
+ *(.data*)
+ *(.RamFunc)
+ *(.RamFunc*)
+                0x20000000                        . = ALIGN (0x4)
+                0x20000000                        _edata = .
+                0x08000568                        _siccmram = LOADADDR (.ccmram)
+
+.igot.plt       0x20000000        0x0 load address 0x08000568
+ .igot.plt      0x20000000        0x0 /tmp/ccb9mfAi.o
+
+.ccmram         0x10000000        0x0 load address 0x08000568
+                0x10000000                        . = ALIGN (0x4)
+                0x10000000                        _sccmram = .
+ *(.ccmram)
+ *(.ccmram*)
+                0x10000000                        . = ALIGN (0x4)
+                0x10000000                        _eccmram = .
+                0x10000000                        . = ALIGN (0x4)
+
+.bss            0x20000000        0x0
+                0x20000000                        _sbss = .
+                0x20000000                        __bss_start__ = _sbss
+ *(.bss)
+ .bss           0x20000000        0x0 /tmp/ccb9mfAi.o
+ .bss           0x20000000        0x0 /tmp/cc94VOXB.o
+ *(.bss*)
+ *(COMMON)
+                0x20000000                        . = ALIGN (0x4)
+                0x20000000                        _ebss = .
+                0x20000000                        __bss_end__ = _ebss
+
+._user_heap_stack
+                0x20000000      0x600
+                0x20000000                        . = ALIGN (0x8)
+                [!provide]                        PROVIDE (end = .)
+                [!provide]                        PROVIDE (_end = .)
+                0x20000200                        . = (. + _Min_Heap_Size)
+ *fill*         0x20000000      0x200 
+                0x20000600                        . = (. + _Min_Stack_Size)
+ *fill*         0x20000200      0x400 
+                0x20000600                        . = ALIGN (0x8)
+
+/DISCARD/
+ libc.a(*)
+ libm.a(*)
+ libgcc.a(*)
+
+.ARM.attributes
+                0x00000000       0x2f
+ *(.ARM.attributes)
+ .ARM.attributes
+                0x00000000       0x21 /tmp/ccb9mfAi.o
+ .ARM.attributes
+                0x00000021       0x2e /tmp/cc94VOXB.o
+OUTPUT(custom_startup.elf elf32-littlearm)
+LOAD linker stubs
+LOAD /usr/lib/gcc/arm-none-eabi/15/../../../../arm-none-eabi/lib/thumb/v7e-m/nofp/libc.a
+LOAD /usr/lib/gcc/arm-none-eabi/15/../../../../arm-none-eabi/lib/thumb/v7e-m/nofp/libm.a
+LOAD /usr/lib/gcc/arm-none-eabi/15/thumb/v7e-m/nofp/libgcc.a
+
+.debug_line     0x00000000      0x2ff
+ .debug_line    0x00000000       0x6e /tmp/ccb9mfAi.o
+ .debug_line    0x0000006e      0x291 /tmp/cc94VOXB.o
+
+.debug_line_str
+                0x00000000       0x5c
+ .debug_line_str
+                0x00000000       0x5c /tmp/ccb9mfAi.o
+
+.debug_info     0x00000000      0x1a9
+ .debug_info    0x00000000       0x3b /tmp/ccb9mfAi.o
+ .debug_info    0x0000003b      0x16e /tmp/cc94VOXB.o
+
+.debug_abbrev   0x00000000       0xff
+ .debug_abbrev  0x00000000       0x26 /tmp/ccb9mfAi.o
+ .debug_abbrev  0x00000026       0xd9 /tmp/cc94VOXB.o
+
+.debug_aranges  0x00000000       0x48
+ .debug_aranges
+                0x00000000       0x28 /tmp/ccb9mfAi.o
+ .debug_aranges
+                0x00000028       0x20 /tmp/cc94VOXB.o
+
+.debug_str      0x00000000     0x575b
+ .debug_str     0x00000000     0x575b /tmp/ccb9mfAi.o
+                                 0x86 (size before relaxing)
+ .debug_str     0x0000575b        0x0 /tmp/cc94VOXB.o
+                               0x5a44 (size before relaxing)
+
+.debug_rnglists
+                0x00000000       0x19
+ .debug_rnglists
+                0x00000000       0x19 /tmp/ccb9mfAi.o
+
+.debug_macro    0x00000000     0x1556
+ .debug_macro   0x00000000       0xda /tmp/cc94VOXB.o
+ .debug_macro   0x000000da      0xad8 /tmp/cc94VOXB.o
+ .debug_macro   0x00000bb2      0x166 /tmp/cc94VOXB.o
+ .debug_macro   0x00000d18       0x95 /tmp/cc94VOXB.o
+ .debug_macro   0x00000dad       0x46 /tmp/cc94VOXB.o
+ .debug_macro   0x00000df3       0x58 /tmp/cc94VOXB.o
+ .debug_macro   0x00000e4b       0x5b /tmp/cc94VOXB.o
+ .debug_macro   0x00000ea6      0x285 /tmp/cc94VOXB.o
+ .debug_macro   0x0000112b       0x6a /tmp/cc94VOXB.o
+ .debug_macro   0x00001195      0x103 /tmp/cc94VOXB.o
+ .debug_macro   0x00001298      0x2be /tmp/cc94VOXB.o
+
+.comment        0x00000000       0x26
+ .comment       0x00000000       0x26 /tmp/cc94VOXB.o
+                                 0x27 (size before relaxing)
+
+.debug_frame    0x00000000       0x54
+ .debug_frame   0x00000000       0x54 /tmp/cc94VOXB.o

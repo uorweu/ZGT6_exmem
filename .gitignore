@@ -1,0 +1,6 @@
+# Local handover and wiring files
+/01-internal-startup/SESSION_HANDOVER.md
+/01-internal-startup/nor-flash-connections.html
+/03-application-code/SESSION_HANDOVER.md
+/03-application-code/PERIPHERAL_WIRING.md
+/03-application-code/peripheral-connections.html
