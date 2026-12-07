@@ -1,4 +1,12 @@
 #include <stdint.h>
+
+/* because the startup file startup file will call these function but we will
+ * link them with -nostdlib so there will be no function to be return that will
+ * cause undefined references so I added these function
+ */
+void SystemInit(void) {}
+void __libc_init_array(void) {}
+
 /* RM0090 Rev 7, page 65: peripheral base addresses. */
 #define RCC_BASE 0x40023800u
 #define GPIOD_BASE 0x40020C00u
@@ -63,6 +71,19 @@ static void gpio_select_af12(uintptr_t gpio_base, unsigned pin) {
   volatile uint32_t *moder = (volatile uint32_t *)gpio_base;
   /* MODER */
   *moder = (*moder & ~(0b11u << speed_shift)) | (0b10u << speed_shift);
+}
+
+void jump(void) {
+  __asm__ volatile("cpsid i");
+  __asm__ volatile("dsb sy\n\t"
+                   "isb sy"
+                   :
+                   :
+                   : "memory");
+  // address of the external memory with thumb mode
+  ((void (*)(void))0x60000001u)();
+  for (;;) {
+  }
 }
 
 int main(void) {
@@ -176,4 +197,6 @@ int main(void) {
   /* MBKEN: bit 0 = 0 keeps NE1 disabled during setup. */
   // FSMC_BCR1 &= ~(1u << 0);
   FSMC_BCR1 |= (1u << 0);
+
+  jump();
 }
