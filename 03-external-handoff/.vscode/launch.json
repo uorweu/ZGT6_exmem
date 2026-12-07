@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Inspect NOR after bootstrap",
+      "type": "cortex-debug",
+      "request": "attach",
+      "servertype": "external",
+      "gdbTarget": "localhost:3333",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/../01-internal-startup/01-custom-startup/custom_startup.elf",
+      "armToolchainPath": "/home/norman/dev/toolchains/stm32/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin",
+      "postAttachCommands": [
+        "monitor reset halt",
+        "tbreak MainReturned"
+      ]
+    }
+  ]
+}
