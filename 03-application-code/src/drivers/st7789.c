@@ -22,15 +22,16 @@
 
 /*
  * SPI2 configuration for ST7789 at PCLK1 = 16 MHz:
- *   br_div = 2 -> 16 MHz / 8 = 2 MHz (safe on breadboard jumper wires).
- *   8-pin CS-equipped ST7789 boards use Mode 0 (CPOL=0, CPHA=0).
- *   If your module requires Mode 3, change cpol/cpha to 1u/1u.
+ *   Mode 0 (CPOL=0, CPHA=0) verified on hardware; br_div = 1 -> 4 MHz.
  */
-static const spi_config_t st7789_spi_cfg = {
+static spi_config_t st7789_spi_cfg = {
     .cpol   = 0u,
     .cpha   = 0u,
-    .br_div = 2u,
+    .br_div = 1u,
 };
+
+static uint16_t st7789_x_off = ST7789_X_OFFSET;
+static uint16_t st7789_y_off = ST7789_Y_OFFSET;
 
 static void delay_ms(uint32_t ms)
 {
@@ -82,10 +83,10 @@ static void st7789_write_cmd_data(uint8_t cmd, const uint8_t *data, uint32_t len
 
 static void st7789_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
 {
-    uint16_t cx0 = (uint16_t)(x0 + ST7789_X_OFFSET);
-    uint16_t cx1 = (uint16_t)(x1 + ST7789_X_OFFSET);
-    uint16_t cy0 = (uint16_t)(y0 + ST7789_Y_OFFSET);
-    uint16_t cy1 = (uint16_t)(y1 + ST7789_Y_OFFSET);
+    uint16_t cx0 = (uint16_t)(x0 + st7789_x_off);
+    uint16_t cx1 = (uint16_t)(x1 + st7789_x_off);
+    uint16_t cy0 = (uint16_t)(y0 + st7789_y_off);
+    uint16_t cy1 = (uint16_t)(y1 + st7789_y_off);
 
     uint8_t col_args[4];
     col_args[0] = (uint8_t)(cx0 >> 8);
@@ -102,8 +103,40 @@ static void st7789_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1
     st7789_write_cmd_data(0x2Bu, row_args, 4u); /* RASET */
 }
 
-void st7789_init(void)
+void st7789_set_rotation(uint8_t rot)
 {
+    uint8_t madctl = 0x00u;
+    switch (rot & 3u) {
+        case 1u: /* 90 degrees clockwise: MX=1, MV=1 */
+            madctl = 0x60u;
+            st7789_x_off = 0u;
+            st7789_y_off = 0u;
+            break;
+        case 2u: /* 180 degrees: MY=1, MX=1 */
+            madctl = 0xC0u;
+            st7789_x_off = 0u;
+            st7789_y_off = 80u;
+            break;
+        case 3u: /* 270 degrees clockwise: MY=1, MV=1 */
+            madctl = 0xA0u;
+            st7789_x_off = 80u;
+            st7789_y_off = 0u;
+            break;
+        default: /* 0 degrees */
+            madctl = 0x00u;
+            st7789_x_off = 0u;
+            st7789_y_off = 0u;
+            break;
+    }
+    st7789_write_cmd_data(0x36u, &madctl, 1u); /* MADCTL */
+}
+
+void st7789_init_mode(uint8_t cpol, uint8_t cpha)
+{
+    st7789_spi_cfg.cpol   = cpol;
+    st7789_spi_cfg.cpha   = cpha;
+    st7789_spi_cfg.br_div = 1u; /* 4 MHz at 16 MHz PCLK1 */
+
     /* Enable GPIOA clock (bit 0) without disturbing FSMC ports. */
     RCC_AHB1ENR |= (1u << 0);
     (void)RCC_AHB1ENR;
@@ -120,6 +153,9 @@ void st7789_init(void)
     GPIOA_PUPDR  &= ~field_mask;
     GPIOA_MODER   = (GPIOA_MODER  & ~field_mask)
                   | (1u << 2) | (1u << 4) | (1u << 6) | (1u << 8);
+
+    /* Park SPI2 SCK at the target CPOL idle level BEFORE releasing RST. */
+    (void)spi2_configure(&st7789_spi_cfg);
 
     /* Hardware reset pulse. */
     GPIOA_BSRR = PIN_RST << 16;
@@ -138,8 +174,7 @@ void st7789_init(void)
     st7789_write_cmd_data(0x3Au, &colmod, 1u); /* COLMOD */
     delay_ms(10u);
 
-    uint8_t madctl = 0x00u;  /* Top-to-bottom, left-to-right, RGB order */
-    st7789_write_cmd_data(0x36u, &madctl, 1u); /* MADCTL */
+    st7789_set_rotation(1u); /* 90 degrees clockwise (MADCTL = 0x60) */
 
     st7789_write_cmd(0x21u); /* INVON (required for true colors on IPS ST7789) */
     delay_ms(10u);
@@ -152,6 +187,11 @@ void st7789_init(void)
 
     /* Turn backlight ON (PA4 HIGH). */
     GPIOA_BSRR = PIN_BL;
+}
+
+void st7789_init(void)
+{
+    st7789_init_mode(0u, 0u);
 }
 
 void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color)
@@ -183,36 +223,59 @@ void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t c
 
 void st7789_clear(uint16_t color)
 {
-    /* Clear full 240x320 ST7789 GRAM so no uninitialized edge strip remains. */
-    st7789_fill_rect(0u, 0u, 240u, 320u, color);
+    st7789_fill_rect(0u, 0u, ST7789_WIDTH, ST7789_HEIGHT, color);
 }
 
-/* Compact 5x7 bitmap glyphs stored in external NOR .rodata (bit 4 = left). */
-static const uint8_t glyph_H[7] = {
-    0x11u, 0x11u, 0x11u, 0x1Fu, 0x11u, 0x11u, 0x11u
-};
-static const uint8_t glyph_I[7] = {
-    0x1Fu, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x1Fu
-};
-static const uint8_t glyph_BANG[7] = {
-    0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x00u, 0x04u
-};
-static const uint8_t glyph_SPACE[7] = {
-    0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u
+/* Compact 5x7 bitmap font stored in external NOR .rodata (bit 4 = left). */
+typedef struct {
+    char ch;
+    uint8_t rows[7];
+} glyph_entry_t;
+
+static const glyph_entry_t font_table[] = {
+    {'0', {0x0Eu, 0x11u, 0x13u, 0x15u, 0x19u, 0x11u, 0x0Eu}},
+    {'1', {0x04u, 0x0Cu, 0x04u, 0x04u, 0x04u, 0x04u, 0x0Eu}},
+    {'2', {0x0Eu, 0x11u, 0x01u, 0x06u, 0x08u, 0x10u, 0x1Fu}},
+    {'3', {0x1Fu, 0x02u, 0x04u, 0x02u, 0x01u, 0x11u, 0x0Eu}},
+    {'4', {0x02u, 0x06u, 0x0Au, 0x12u, 0x1Fu, 0x02u, 0x02u}},
+    {'5', {0x1Fu, 0x10u, 0x1Eu, 0x01u, 0x01u, 0x11u, 0x0Eu}},
+    {'6', {0x06u, 0x08u, 0x10u, 0x1Eu, 0x11u, 0x11u, 0x0Eu}},
+    {'7', {0x1Fu, 0x01u, 0x02u, 0x04u, 0x08u, 0x08u, 0x08u}},
+    {'8', {0x0Eu, 0x11u, 0x11u, 0x0Eu, 0x11u, 0x11u, 0x0Eu}},
+    {'9', {0x0Eu, 0x11u, 0x11u, 0x0Fu, 0x01u, 0x02u, 0x0Cu}},
+    {'A', {0x0Eu, 0x11u, 0x11u, 0x1Fu, 0x11u, 0x11u, 0x11u}},
+    {'B', {0x1Eu, 0x11u, 0x11u, 0x1Eu, 0x11u, 0x11u, 0x1Eu}},
+    {'C', {0x0Eu, 0x11u, 0x10u, 0x10u, 0x10u, 0x11u, 0x0Eu}},
+    {'D', {0x1Cu, 0x12u, 0x11u, 0x11u, 0x11u, 0x12u, 0x1Cu}},
+    {'E', {0x1Fu, 0x10u, 0x10u, 0x1Eu, 0x10u, 0x10u, 0x1Fu}},
+    {'F', {0x1Fu, 0x10u, 0x10u, 0x1Eu, 0x10u, 0x10u, 0x10u}},
+    {'H', {0x11u, 0x11u, 0x11u, 0x1Fu, 0x11u, 0x11u, 0x11u}},
+    {'I', {0x1Fu, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x1Fu}},
+    {'K', {0x11u, 0x12u, 0x14u, 0x18u, 0x14u, 0x12u, 0x11u}},
+    {'L', {0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x1Fu}},
+    {'N', {0x11u, 0x19u, 0x15u, 0x13u, 0x11u, 0x11u, 0x11u}},
+    {'O', {0x0Eu, 0x11u, 0x11u, 0x11u, 0x11u, 0x11u, 0x0Eu}},
+    {'R', {0x1Eu, 0x11u, 0x11u, 0x1Eu, 0x14u, 0x12u, 0x11u}},
+    {'W', {0x11u, 0x11u, 0x11u, 0x15u, 0x15u, 0x1Bu, 0x11u}},
+    {'!', {0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x00u, 0x04u}},
+    {':', {0x00u, 0x04u, 0x04u, 0x00u, 0x04u, 0x04u, 0x00u}},
+    {'+', {0x00u, 0x04u, 0x04u, 0x1Fu, 0x04u, 0x04u, 0x00u}},
+    {'-', {0x00u, 0x00u, 0x00u, 0x1Fu, 0x00u, 0x00u, 0x00u}},
+    {' ', {0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u}},
 };
 
 static const uint8_t *lookup_glyph(char c)
 {
-    if (c == 'H' || c == 'h') {
-        return glyph_H;
+    if (c >= 'a' && c <= 'z') {
+        c = (char)(c - ('a' - 'A'));
     }
-    if (c == 'I' || c == 'i') {
-        return glyph_I;
+    uint32_t count = (uint32_t)(sizeof(font_table) / sizeof(font_table[0]));
+    for (uint32_t i = 0u; i < count; ++i) {
+        if (font_table[i].ch == c) {
+            return font_table[i].rows;
+        }
     }
-    if (c == '!') {
-        return glyph_BANG;
-    }
-    return glyph_SPACE;
+    return font_table[count - 1u].rows; /* space */
 }
 
 void st7789_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg, uint8_t scale)
@@ -256,7 +319,20 @@ void st7789_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg, uint16
     cs_high();
 }
 
-void st7789_draw_text_centered(const char *text, uint16_t fg, uint16_t bg, uint8_t scale)
+void st7789_draw_text(uint16_t x, uint16_t y, const char *text, uint16_t fg, uint16_t bg, uint8_t scale)
+{
+    if (text == (const char *)0 || scale == 0u) {
+        return;
+    }
+    uint16_t step = (uint16_t)(6u * scale);
+    uint16_t cx = x;
+    for (uint16_t i = 0u; text[i] != '\0'; ++i) {
+        st7789_draw_char_scaled(cx, y, text[i], fg, bg, scale);
+        cx = (uint16_t)(cx + step);
+    }
+}
+
+void st7789_draw_text_centered(uint16_t y, const char *text, uint16_t fg, uint16_t bg, uint8_t scale)
 {
     if (text == (const char *)0 || scale == 0u) {
         return;
@@ -270,17 +346,10 @@ void st7789_draw_text_centered(const char *text, uint16_t fg, uint16_t bg, uint8
         return;
     }
 
-    uint16_t char_w = (uint16_t)(5u * scale);
-    uint16_t gap_w  = (uint16_t)scale;
+    uint16_t char_w  = (uint16_t)(5u * scale);
+    uint16_t gap_w   = (uint16_t)scale;
     uint16_t total_w = (uint16_t)(len * char_w + (len - 1u) * gap_w);
-    uint16_t total_h = (uint16_t)(7u * scale);
+    uint16_t x0      = (total_w < ST7789_WIDTH) ? (uint16_t)((ST7789_WIDTH - total_w) >> 1) : 0u;
 
-    uint16_t x0 = (total_w < ST7789_WIDTH)  ? (uint16_t)((ST7789_WIDTH  - total_w) >> 1) : 0u;
-    uint16_t y0 = (total_h < ST7789_HEIGHT) ? (uint16_t)((ST7789_HEIGHT - total_h) >> 1) : 0u;
-
-    uint16_t cx = x0;
-    for (uint16_t i = 0u; i < len; ++i) {
-        st7789_draw_char_scaled(cx, y0, text[i], fg, bg, scale);
-        cx = (uint16_t)(cx + char_w + gap_w);
-    }
+    st7789_draw_text(x0, y, text, fg, bg, scale);
 }

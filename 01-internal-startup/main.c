@@ -190,12 +190,9 @@ int main(void) {
   FSMC_BCR1 |= (1u << 6);
   /* WREN [12] = 0: disable writes to the NOR flash bank */
   FSMC_BCR1 &= ~(1u << 12);
-  /* ADDSET [3:0] = 1111: first phase, addres setup */
-  FSMC_BTR1 |= 0b1111u;
-  /* DATAST [15:8] = 11111111: second phase, data setup */
-  FSMC_BTR1 |= (0b11111111u << 8);
-  /* MBKEN: bit 0 = 0 keeps NE1 disabled during setup. */
-  // FSMC_BCR1 &= ~(1u << 0);
+  /* Verified breadboard NOR timing at 16 MHz HCLK (~18x faster than 0x0FFFFFFF):
+   * ADDSET[3:0] = 4 (250 ns), DATAST[15:8] = 8 (500 ns), BUSTURN[19:16] = 2 (125 ns). */
+  FSMC_BTR1 = 0x00020804u;
   FSMC_BCR1 |= (1u << 0);
 
   jump();

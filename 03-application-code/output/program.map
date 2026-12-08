@@ -1,0 +1,238 @@
+
+Discarded input sections
+
+ .group         0x00000000        0xc output/obj/program-entry.o
+ .group         0x00000000        0xc output/obj/program-entry.o
+ .group         0x00000000        0xc output/obj/drivers/ads1220.o
+ .group         0x00000000        0xc output/obj/drivers/ads1220.o
+ .group         0x00000000        0xc output/obj/drivers/ads1220.o
+ .debug_macro   0x00000000      0xaba output/obj/drivers/ads1220.o
+ .debug_macro   0x00000000      0x34e output/obj/drivers/ads1220.o
+ .group         0x00000000        0xc output/obj/drivers/spi.o
+ .group         0x00000000        0xc output/obj/drivers/spi.o
+ .debug_macro   0x00000000      0xaba output/obj/drivers/spi.o
+ .debug_macro   0x00000000      0x34e output/obj/drivers/spi.o
+ .group         0x00000000        0xc output/obj/drivers/st7789.o
+ .group         0x00000000        0xc output/obj/drivers/st7789.o
+ .group         0x00000000        0xc output/obj/drivers/st7789.o
+ .debug_macro   0x00000000      0xaba output/obj/drivers/st7789.o
+ .debug_macro   0x00000000      0x34e output/obj/drivers/st7789.o
+ .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
+ .debug_macro   0x00000000      0xaba output/obj/program.o
+ .debug_macro   0x00000000      0x34e output/obj/program.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+NOR              0x60000000         0x00100000         xr
+APP_RAM          0x20000000         0x0001c000         rw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD output/obj/program-entry.o
+LOAD output/obj/drivers/ads1220.o
+LOAD output/obj/drivers/spi.o
+LOAD output/obj/drivers/st7789.o
+LOAD output/obj/program.o
+
+.entry          0x60000000       0x40
+ *(.text.entry)
+ .text.entry    0x60000000       0x40 output/obj/program-entry.o
+                0x60000000                program_entry
+
+.text           0x60000040      0xb34
+ *(.text .text.*)
+ .text          0x60000040        0x0 output/obj/program-entry.o
+ .text          0x60000040      0x274 output/obj/drivers/ads1220.o
+                0x60000090                ads1220_init
+                0x60000108                ads1220_reset
+                0x60000130                ads1220_write_regs
+                0x60000168                ads1220_read_regs
+                0x600001b0                ads1220_start
+                0x600001d4                ads1220_check_connection
+                0x60000244                ads1220_read_raw
+ .text          0x600002b4      0x1dc output/obj/drivers/spi.o
+                0x600002b4                spi2_init
+                0x60000380                spi2_wait_idle
+                0x600003b4                spi2_configure
+                0x6000043c                spi2_transfer_byte
+ .text          0x60000490      0x4f8 output/obj/drivers/st7789.o
+                0x60000604                st7789_set_rotation
+                0x60000670                st7789_init_mode
+                0x6000074c                st7789_init
+                0x60000758                st7789_fill_rect
+                0x600007cc                st7789_clear
+                0x600007e4                st7789_draw_char_scaled
+                0x600008dc                st7789_draw_text
+                0x6000092c                st7789_draw_text_centered
+ .text          0x60000988      0x1ec output/obj/program.o
+                0x60000a64                program
+
+.glue_7         0x60000b74        0x0
+ .glue_7        0x60000b74        0x0 linker stubs
+
+.glue_7t        0x60000b74        0x0
+ .glue_7t       0x60000b74        0x0 linker stubs
+
+.vfp11_veneer   0x60000b74        0x0
+ .vfp11_veneer  0x60000b74        0x0 linker stubs
+
+.v4_bx          0x60000b74        0x0
+ .v4_bx         0x60000b74        0x0 linker stubs
+
+.iplt           0x60000b74        0x0
+ .iplt          0x60000b74        0x0 output/obj/program-entry.o
+
+.rodata         0x60000b74      0x12c
+ *(.rodata .rodata.*)
+ .rodata        0x60000b74        0x3 output/obj/drivers/ads1220.o
+ *fill*         0x60000b77        0x1 
+ .rodata        0x60000b78       0xe8 output/obj/drivers/st7789.o
+ .rodata.str1.4
+                0x60000c60       0x13 output/obj/program.o
+ *fill*         0x60000c73        0x1 
+ .rodata        0x60000c74       0x2c output/obj/program.o
+
+.rel.dyn        0x60000ca0        0x0
+ .rel.iplt      0x60000ca0        0x0 output/obj/program-entry.o
+
+.data           0x20000000        0x8 load address 0x60000ca0
+                0x20000000                        _sdata = .
+ *(.data .data.*)
+ .data          0x20000000        0x0 output/obj/program-entry.o
+ .data          0x20000000        0x0 output/obj/drivers/ads1220.o
+ .data          0x20000000        0x0 output/obj/drivers/spi.o
+ .data          0x20000000        0x3 output/obj/drivers/st7789.o
+ *fill*         0x20000003        0x1 
+ .data          0x20000004        0x4 output/obj/program.o
+                0x20000004                target_count
+                0x20000008                        . = ALIGN (0x4)
+                0x20000008                        _edata = .
+                0x60000ca0                        _sidata = LOADADDR (.data)
+
+.igot.plt       0x20000008        0x0 load address 0x60000ca8
+ .igot.plt      0x20000008        0x0 output/obj/program-entry.o
+
+.bss            0x20000008        0x8 load address 0x60000ca8
+                0x20000008                        _sbss = .
+ *(.bss .bss.*)
+ .bss           0x20000008        0x0 output/obj/program-entry.o
+ .bss           0x20000008        0x0 output/obj/drivers/ads1220.o
+ .bss           0x20000008        0x0 output/obj/drivers/spi.o
+ .bss           0x20000008        0x4 output/obj/drivers/st7789.o
+ .bss           0x2000000c        0x4 output/obj/program.o
+                0x2000000c                pills_counted
+ *(COMMON)
+                0x20000010                        . = ALIGN (0x4)
+                0x20000010                        _ebss = .
+                0x00000001                        ASSERT ((program_entry == ORIGIN (NOR)), program_entry must start at the NOR base)
+OUTPUT(output/program.elf elf32-littlearm)
+LOAD linker stubs
+
+.debug_info     0x00000000     0x1aef
+ .debug_info    0x00000000      0x15d output/obj/program-entry.o
+ .debug_info    0x0000015d      0x553 output/obj/drivers/ads1220.o
+ .debug_info    0x000006b0      0x1bd output/obj/drivers/spi.o
+ .debug_info    0x0000086d      0xd7d output/obj/drivers/st7789.o
+ .debug_info    0x000015ea      0x505 output/obj/program.o
+
+.debug_abbrev   0x00000000      0x88f
+ .debug_abbrev  0x00000000       0xce output/obj/program-entry.o
+ .debug_abbrev  0x000000ce      0x1f6 output/obj/drivers/ads1220.o
+ .debug_abbrev  0x000002c4      0x100 output/obj/drivers/spi.o
+ .debug_abbrev  0x000003c4      0x2e7 output/obj/drivers/st7789.o
+ .debug_abbrev  0x000006ab      0x1e4 output/obj/program.o
+
+.debug_loclists
+                0x00000000      0xb4f
+ .debug_loclists
+                0x00000000       0x63 output/obj/program-entry.o
+ .debug_loclists
+                0x00000063       0xab output/obj/drivers/ads1220.o
+ .debug_loclists
+                0x0000010e      0x186 output/obj/drivers/spi.o
+ .debug_loclists
+                0x00000294      0x79e output/obj/drivers/st7789.o
+ .debug_loclists
+                0x00000a32      0x11d output/obj/program.o
+
+.debug_aranges  0x00000000       0xa0
+ .debug_aranges
+                0x00000000       0x20 output/obj/program-entry.o
+ .debug_aranges
+                0x00000020       0x20 output/obj/drivers/ads1220.o
+ .debug_aranges
+                0x00000040       0x20 output/obj/drivers/spi.o
+ .debug_aranges
+                0x00000060       0x20 output/obj/drivers/st7789.o
+ .debug_aranges
+                0x00000080       0x20 output/obj/program.o
+
+.debug_rnglists
+                0x00000000       0x82
+ .debug_rnglists
+                0x00000000       0x1f output/obj/program-entry.o
+ .debug_rnglists
+                0x0000001f       0x43 output/obj/drivers/st7789.o
+ .debug_rnglists
+                0x00000062       0x20 output/obj/program.o
+
+.debug_macro    0x00000000     0x1188
+ .debug_macro   0x00000000       0x24 output/obj/program-entry.o
+ .debug_macro   0x00000024      0xaba output/obj/program-entry.o
+ .debug_macro   0x00000ade      0x34e output/obj/program-entry.o
+ .debug_macro   0x00000e2c       0xa9 output/obj/drivers/ads1220.o
+ .debug_macro   0x00000ed5       0x1c output/obj/drivers/ads1220.o
+ .debug_macro   0x00000ef1       0xe8 output/obj/drivers/spi.o
+ .debug_macro   0x00000fd9       0x97 output/obj/drivers/st7789.o
+ .debug_macro   0x00001070       0x40 output/obj/drivers/st7789.o
+ .debug_macro   0x000010b0       0x70 output/obj/program.o
+ .debug_macro   0x00001120       0x22 output/obj/program.o
+ .debug_macro   0x00001142       0x46 output/obj/program.o
+
+.debug_line     0x00000000     0x11d8
+ .debug_line    0x00000000      0x15e output/obj/program-entry.o
+ .debug_line    0x0000015e      0x3d3 output/obj/drivers/ads1220.o
+ .debug_line    0x00000531      0x2d7 output/obj/drivers/spi.o
+ .debug_line    0x00000808      0x6f5 output/obj/drivers/st7789.o
+ .debug_line    0x00000efd      0x2db output/obj/program.o
+
+.debug_str      0x00000000     0x4331
+ .debug_str     0x00000000     0x4331 output/obj/program-entry.o
+                               0x38ff (size before relaxing)
+ .debug_str     0x00004331     0x3c58 output/obj/drivers/ads1220.o
+ .debug_str     0x00004331     0x3cd0 output/obj/drivers/spi.o
+ .debug_str     0x00004331     0x3d82 output/obj/drivers/st7789.o
+ .debug_str     0x00004331     0x3c1b output/obj/program.o
+
+.comment        0x00000000       0x45
+ .comment       0x00000000       0x45 output/obj/program-entry.o
+                                 0x46 (size before relaxing)
+ .comment       0x00000045       0x46 output/obj/drivers/ads1220.o
+ .comment       0x00000045       0x46 output/obj/drivers/spi.o
+ .comment       0x00000045       0x46 output/obj/drivers/st7789.o
+ .comment       0x00000045       0x46 output/obj/program.o
+
+.ARM.attributes
+                0x00000000       0x2e
+ .ARM.attributes
+                0x00000000       0x2e output/obj/program-entry.o
+ .ARM.attributes
+                0x0000002e       0x2e output/obj/drivers/ads1220.o
+ .ARM.attributes
+                0x0000005c       0x2e output/obj/drivers/spi.o
+ .ARM.attributes
+                0x0000008a       0x2e output/obj/drivers/st7789.o
+ .ARM.attributes
+                0x000000b8       0x2e output/obj/program.o
+
+.debug_frame    0x00000000      0x3dc
+ .debug_frame   0x00000000       0x28 output/obj/program-entry.o
+ .debug_frame   0x00000028       0xfc output/obj/drivers/ads1220.o
+ .debug_frame   0x00000124       0x64 output/obj/drivers/spi.o
+ .debug_frame   0x00000188      0x1d8 output/obj/drivers/st7789.o
+ .debug_frame   0x00000360       0x7c output/obj/program.o
