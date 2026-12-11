@@ -3,6 +3,28 @@ Discarded input sections
 
  .group         0x00000000        0xc output/obj/program-entry.o
  .group         0x00000000        0xc output/obj/program-entry.o
+ .group         0x00000000        0xc output/obj/app/scale.o
+ .group         0x00000000        0xc output/obj/app/scale.o
+ .group         0x00000000        0xc output/obj/app/scale.o
+ .debug_macro   0x00000000      0xaba output/obj/app/scale.o
+ .debug_macro   0x00000000      0x34e output/obj/app/scale.o
+ .group         0x00000000        0xc output/obj/app/sched.o
+ .group         0x00000000        0xc output/obj/app/sched.o
+ .group         0x00000000        0xc output/obj/app/sched.o
+ .debug_macro   0x00000000      0xaba output/obj/app/sched.o
+ .debug_macro   0x00000000      0x34e output/obj/app/sched.o
+ .group         0x00000000        0xc output/obj/app/timebase.o
+ .group         0x00000000        0xc output/obj/app/timebase.o
+ .debug_macro   0x00000000      0xaba output/obj/app/timebase.o
+ .debug_macro   0x00000000      0x34e output/obj/app/timebase.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .group         0x00000000        0xc output/obj/app/ui.o
+ .debug_macro   0x00000000      0xaba output/obj/app/ui.o
+ .debug_macro   0x00000000      0x34e output/obj/app/ui.o
  .group         0x00000000        0xc output/obj/drivers/ads1220.o
  .group         0x00000000        0xc output/obj/drivers/ads1220.o
  .group         0x00000000        0xc output/obj/drivers/ads1220.o
@@ -21,8 +43,14 @@ Discarded input sections
  .group         0x00000000        0xc output/obj/program.o
  .group         0x00000000        0xc output/obj/program.o
  .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
+ .group         0x00000000        0xc output/obj/program.o
  .debug_macro   0x00000000      0xaba output/obj/program.o
  .debug_macro   0x00000000      0x34e output/obj/program.o
+ .debug_macro   0x00000000       0x22 output/obj/program.o
+ .debug_macro   0x00000000       0x28 output/obj/program.o
+ .debug_macro   0x00000000       0x46 output/obj/program.o
 
 Memory Configuration
 
@@ -34,6 +62,10 @@ APP_RAM          0x20000000         0x0001c000         rw
 Linker script and memory map
 
 LOAD output/obj/program-entry.o
+LOAD output/obj/app/scale.o
+LOAD output/obj/app/sched.o
+LOAD output/obj/app/timebase.o
+LOAD output/obj/app/ui.o
 LOAD output/obj/drivers/ads1220.o
 LOAD output/obj/drivers/spi.o
 LOAD output/obj/drivers/st7789.o
@@ -44,174 +76,266 @@ LOAD output/obj/program.o
  .text.entry    0x60000000       0x40 output/obj/program-entry.o
                 0x60000000                program_entry
 
-.text           0x60000040      0xb34
+.text           0x60000040     0x1738
  *(.text .text.*)
  .text          0x60000040        0x0 output/obj/program-entry.o
- .text          0x60000040      0x274 output/obj/drivers/ads1220.o
-                0x60000090                ads1220_init
-                0x60000108                ads1220_reset
-                0x60000130                ads1220_write_regs
-                0x60000168                ads1220_read_regs
-                0x600001b0                ads1220_start
-                0x600001d4                ads1220_check_connection
-                0x60000244                ads1220_read_raw
- .text          0x600002b4      0x1dc output/obj/drivers/spi.o
-                0x600002b4                spi2_init
-                0x60000380                spi2_wait_idle
-                0x600003b4                spi2_configure
-                0x6000043c                spi2_transfer_byte
- .text          0x60000490      0x4f8 output/obj/drivers/st7789.o
-                0x60000604                st7789_set_rotation
-                0x60000670                st7789_init_mode
-                0x6000074c                st7789_init
-                0x60000758                st7789_fill_rect
-                0x600007cc                st7789_clear
-                0x600007e4                st7789_draw_char_scaled
-                0x600008dc                st7789_draw_text
-                0x6000092c                st7789_draw_text_centered
- .text          0x60000988      0x1ec output/obj/program.o
-                0x60000a64                program
+ .text          0x60000040      0x40c output/obj/app/scale.o
+                0x6000007c                scale_init
+                0x600000d8                scale_request_tare
+                0x60000104                scale_select_preset
+                0x60000128                scale_get_preset
+                0x60000140                scale_get_context
+                0x60000148                scale_process_sample
+ .text          0x6000044c      0x200 output/obj/app/sched.o
+                0x6000044c                sched_init
+                0x60000494                sched_register
+                0x600004fc                sched_post_event
+                0x60000510                sched_get_pending_events
+                0x6000051c                sched_get_task
+                0x60000534                sched_get_max_cycle_us
+                0x60000540                sched_tick_once
+                0x60000644                sched_run_forever
+ .text          0x6000064c       0x40 output/obj/app/timebase.o
+                0x6000064c                timebase_init
+                0x60000680                timebase_now_us
+                0x60000688                timebase_elapsed_us
+ .text          0x6000068c      0x508 output/obj/app/ui.o
+                0x60000a90                ui_init
+                0x60000af4                ui_mark_dirty
+                0x60000b08                ui_has_pending_work
+                0x60000b20                ui_render_one_slice
+ .text          0x60000b94      0x28c output/obj/drivers/ads1220.o
+                0x60000be4                ads1220_init
+                0x60000c5c                ads1220_reset
+                0x60000c84                ads1220_write_regs
+                0x60000cbc                ads1220_read_regs
+                0x60000d04                ads1220_start
+                0x60000d28                ads1220_check_connection
+                0x60000d98                ads1220_drdy_is_low
+                0x60000db0                ads1220_read_raw
+ .text          0x60000e20      0x224 output/obj/drivers/spi.o
+                0x60000e20                spi2_init
+                0x60000eec                spi2_wait_idle
+                0x60000f20                spi2_configure
+                0x60000fa8                spi2_transfer_byte
+                0x60000ffc                spi2_write_pixel_repeat
+ .text          0x60001044      0x4c0 output/obj/drivers/st7789.o
+                0x600011b8                st7789_set_rotation
+                0x60001224                st7789_init_mode
+                0x60001300                st7789_init
+                0x6000130c                st7789_fill_rect
+                0x6000136c                st7789_clear
+                0x60001384                st7789_draw_char_scaled
+                0x60001458                st7789_draw_text
+                0x600014a8                st7789_draw_text_centered
+ .text          0x60001504      0x274 output/obj/program.o
+                0x60001690                program
 
-.glue_7         0x60000b74        0x0
- .glue_7        0x60000b74        0x0 linker stubs
+.glue_7         0x60001778        0x0
+ .glue_7        0x60001778        0x0 linker stubs
 
-.glue_7t        0x60000b74        0x0
- .glue_7t       0x60000b74        0x0 linker stubs
+.glue_7t        0x60001778        0x0
+ .glue_7t       0x60001778        0x0 linker stubs
 
-.vfp11_veneer   0x60000b74        0x0
- .vfp11_veneer  0x60000b74        0x0 linker stubs
+.vfp11_veneer   0x60001778        0x0
+ .vfp11_veneer  0x60001778        0x0 linker stubs
 
-.v4_bx          0x60000b74        0x0
- .v4_bx         0x60000b74        0x0 linker stubs
+.v4_bx          0x60001778        0x0
+ .v4_bx         0x60001778        0x0 linker stubs
 
-.iplt           0x60000b74        0x0
- .iplt          0x60000b74        0x0 output/obj/program-entry.o
+.iplt           0x60001778        0x0
+ .iplt          0x60001778        0x0 output/obj/program-entry.o
 
-.rodata         0x60000b74      0x12c
+.rodata         0x60001778      0x25c
  *(.rodata .rodata.*)
- .rodata        0x60000b74        0x3 output/obj/drivers/ads1220.o
- *fill*         0x60000b77        0x1 
- .rodata        0x60000b78       0xe8 output/obj/drivers/st7789.o
  .rodata.str1.4
-                0x60000c60       0x13 output/obj/program.o
- *fill*         0x60000c73        0x1 
- .rodata        0x60000c74       0x2c output/obj/program.o
+                0x60001778       0xae output/obj/app/scale.o
+                                 0x23 (size before relaxing)
+ *fill*         0x60001826        0x2 
+ .rodata        0x60001828       0x24 output/obj/app/scale.o
+ .rodata.str1.4
+                0x6000184c       0x5d output/obj/app/ui.o
+ .rodata        0x6000184c       0x2c output/obj/app/ui.o
+ .rodata        0x60001878        0x3 output/obj/drivers/ads1220.o
+ *fill*         0x6000187b        0x1 
+ .rodata        0x6000187c      0x158 output/obj/drivers/st7789.o
+ .rodata.str1.4
+                0x600019d4       0x2a output/obj/program.o
 
-.rel.dyn        0x60000ca0        0x0
- .rel.iplt      0x60000ca0        0x0 output/obj/program-entry.o
+.rel.dyn        0x600019d4        0x0
+ .rel.iplt      0x600019d4        0x0 output/obj/program-entry.o
 
-.data           0x20000000        0x8 load address 0x60000ca0
+.data           0x20000000       0x34 load address 0x600019d4
                 0x20000000                        _sdata = .
  *(.data .data.*)
  .data          0x20000000        0x0 output/obj/program-entry.o
- .data          0x20000000        0x0 output/obj/drivers/ads1220.o
- .data          0x20000000        0x0 output/obj/drivers/spi.o
- .data          0x20000000        0x3 output/obj/drivers/st7789.o
- *fill*         0x20000003        0x1 
- .data          0x20000004        0x4 output/obj/program.o
-                0x20000004                target_count
-                0x20000008                        . = ALIGN (0x4)
-                0x20000008                        _edata = .
-                0x60000ca0                        _sidata = LOADADDR (.data)
+ .data          0x20000000       0x30 output/obj/app/scale.o
+                0x2000002c                target_count
+ .data          0x20000030        0x0 output/obj/app/sched.o
+ .data          0x20000030        0x0 output/obj/app/timebase.o
+ .data          0x20000030        0x0 output/obj/app/ui.o
+ .data          0x20000030        0x0 output/obj/drivers/ads1220.o
+ .data          0x20000030        0x0 output/obj/drivers/spi.o
+ .data          0x20000030        0x3 output/obj/drivers/st7789.o
+ .data          0x20000033        0x0 output/obj/program.o
+                0x20000034                        . = ALIGN (0x4)
+ *fill*         0x20000033        0x1 
+                0x20000034                        _edata = .
+                0x600019d4                        _sidata = LOADADDR (.data)
 
-.igot.plt       0x20000008        0x0 load address 0x60000ca8
- .igot.plt      0x20000008        0x0 output/obj/program-entry.o
+.igot.plt       0x20000034        0x0 load address 0x60001a08
+ .igot.plt      0x20000034        0x0 output/obj/program-entry.o
 
-.bss            0x20000008        0x8 load address 0x60000ca8
-                0x20000008                        _sbss = .
+.bss            0x20000034      0x21c load address 0x60001a08
+                0x20000034                        _sbss = .
  *(.bss .bss.*)
- .bss           0x20000008        0x0 output/obj/program-entry.o
- .bss           0x20000008        0x0 output/obj/drivers/ads1220.o
- .bss           0x20000008        0x0 output/obj/drivers/spi.o
- .bss           0x20000008        0x4 output/obj/drivers/st7789.o
- .bss           0x2000000c        0x4 output/obj/program.o
-                0x2000000c                pills_counted
+ .bss           0x20000034        0x0 output/obj/program-entry.o
+ .bss           0x20000034       0x64 output/obj/app/scale.o
+                0x20000034                pills_counted
+ .bss           0x20000098      0x16c output/obj/app/sched.o
+ .bss           0x20000204        0x0 output/obj/app/timebase.o
+ .bss           0x20000204       0x2c output/obj/app/ui.o
+ .bss           0x20000230        0x0 output/obj/drivers/ads1220.o
+ .bss           0x20000230        0x0 output/obj/drivers/spi.o
+ .bss           0x20000230        0x4 output/obj/drivers/st7789.o
+ .bss           0x20000234       0x19 output/obj/program.o
  *(COMMON)
-                0x20000010                        . = ALIGN (0x4)
-                0x20000010                        _ebss = .
+                0x20000250                        . = ALIGN (0x4)
+ *fill*         0x2000024d        0x3 
+                0x20000250                        _ebss = .
                 0x00000001                        ASSERT ((program_entry == ORIGIN (NOR)), program_entry must start at the NOR base)
 OUTPUT(output/program.elf elf32-littlearm)
 LOAD linker stubs
 
-.debug_info     0x00000000     0x1aef
+.debug_info     0x00000000     0x33cd
  .debug_info    0x00000000      0x15d output/obj/program-entry.o
- .debug_info    0x0000015d      0x553 output/obj/drivers/ads1220.o
- .debug_info    0x000006b0      0x1bd output/obj/drivers/spi.o
- .debug_info    0x0000086d      0xd7d output/obj/drivers/st7789.o
- .debug_info    0x000015ea      0x505 output/obj/program.o
+ .debug_info    0x0000015d      0x678 output/obj/app/scale.o
+ .debug_info    0x000007d5      0x47b output/obj/app/sched.o
+ .debug_info    0x00000c50       0xec output/obj/app/timebase.o
+ .debug_info    0x00000d3c      0xad4 output/obj/app/ui.o
+ .debug_info    0x00001810      0x569 output/obj/drivers/ads1220.o
+ .debug_info    0x00001d79      0x234 output/obj/drivers/spi.o
+ .debug_info    0x00001fad      0xd06 output/obj/drivers/st7789.o
+ .debug_info    0x00002cb3      0x71a output/obj/program.o
 
-.debug_abbrev   0x00000000      0x88f
+.debug_abbrev   0x00000000     0x107e
  .debug_abbrev  0x00000000       0xce output/obj/program-entry.o
- .debug_abbrev  0x000000ce      0x1f6 output/obj/drivers/ads1220.o
- .debug_abbrev  0x000002c4      0x100 output/obj/drivers/spi.o
- .debug_abbrev  0x000003c4      0x2e7 output/obj/drivers/st7789.o
- .debug_abbrev  0x000006ab      0x1e4 output/obj/program.o
+ .debug_abbrev  0x000000ce      0x247 output/obj/app/scale.o
+ .debug_abbrev  0x00000315      0x226 output/obj/app/sched.o
+ .debug_abbrev  0x0000053b       0xb2 output/obj/app/timebase.o
+ .debug_abbrev  0x000005ed      0x29b output/obj/app/ui.o
+ .debug_abbrev  0x00000888      0x211 output/obj/drivers/ads1220.o
+ .debug_abbrev  0x00000a99      0x13a output/obj/drivers/spi.o
+ .debug_abbrev  0x00000bd3      0x2fb output/obj/drivers/st7789.o
+ .debug_abbrev  0x00000ece      0x1b0 output/obj/program.o
 
 .debug_loclists
-                0x00000000      0xb4f
+                0x00000000     0x19e2
  .debug_loclists
                 0x00000000       0x63 output/obj/program-entry.o
  .debug_loclists
-                0x00000063       0xab output/obj/drivers/ads1220.o
+                0x00000063      0x51f output/obj/app/scale.o
  .debug_loclists
-                0x0000010e      0x186 output/obj/drivers/spi.o
+                0x00000582      0x219 output/obj/app/sched.o
  .debug_loclists
-                0x00000294      0x79e output/obj/drivers/st7789.o
+                0x0000079b       0x24 output/obj/app/timebase.o
  .debug_loclists
-                0x00000a32      0x11d output/obj/program.o
+                0x000007bf      0x5de output/obj/app/ui.o
+ .debug_loclists
+                0x00000d9d       0xab output/obj/drivers/ads1220.o
+ .debug_loclists
+                0x00000e48      0x1ee output/obj/drivers/spi.o
+ .debug_loclists
+                0x00001036      0x73d output/obj/drivers/st7789.o
+ .debug_loclists
+                0x00001773      0x26f output/obj/program.o
 
-.debug_aranges  0x00000000       0xa0
+.debug_aranges  0x00000000      0x120
  .debug_aranges
                 0x00000000       0x20 output/obj/program-entry.o
  .debug_aranges
-                0x00000020       0x20 output/obj/drivers/ads1220.o
+                0x00000020       0x20 output/obj/app/scale.o
  .debug_aranges
-                0x00000040       0x20 output/obj/drivers/spi.o
+                0x00000040       0x20 output/obj/app/sched.o
  .debug_aranges
-                0x00000060       0x20 output/obj/drivers/st7789.o
+                0x00000060       0x20 output/obj/app/timebase.o
  .debug_aranges
-                0x00000080       0x20 output/obj/program.o
+                0x00000080       0x20 output/obj/app/ui.o
+ .debug_aranges
+                0x000000a0       0x20 output/obj/drivers/ads1220.o
+ .debug_aranges
+                0x000000c0       0x20 output/obj/drivers/spi.o
+ .debug_aranges
+                0x000000e0       0x20 output/obj/drivers/st7789.o
+ .debug_aranges
+                0x00000100       0x20 output/obj/program.o
 
 .debug_rnglists
-                0x00000000       0x82
+                0x00000000       0xb3
  .debug_rnglists
                 0x00000000       0x1f output/obj/program-entry.o
  .debug_rnglists
-                0x0000001f       0x43 output/obj/drivers/st7789.o
+                0x0000001f       0x1c output/obj/app/scale.o
  .debug_rnglists
-                0x00000062       0x20 output/obj/program.o
+                0x0000003b       0x22 output/obj/app/sched.o
+ .debug_rnglists
+                0x0000005d       0x1e output/obj/app/ui.o
+ .debug_rnglists
+                0x0000007b       0x38 output/obj/drivers/st7789.o
 
-.debug_macro    0x00000000     0x1188
+.debug_macro    0x00000000     0x144f
  .debug_macro   0x00000000       0x24 output/obj/program-entry.o
  .debug_macro   0x00000024      0xaba output/obj/program-entry.o
  .debug_macro   0x00000ade      0x34e output/obj/program-entry.o
- .debug_macro   0x00000e2c       0xa9 output/obj/drivers/ads1220.o
- .debug_macro   0x00000ed5       0x1c output/obj/drivers/ads1220.o
- .debug_macro   0x00000ef1       0xe8 output/obj/drivers/spi.o
- .debug_macro   0x00000fd9       0x97 output/obj/drivers/st7789.o
- .debug_macro   0x00001070       0x40 output/obj/drivers/st7789.o
- .debug_macro   0x000010b0       0x70 output/obj/program.o
- .debug_macro   0x00001120       0x22 output/obj/program.o
- .debug_macro   0x00001142       0x46 output/obj/program.o
+ .debug_macro   0x00000e2c       0x87 output/obj/app/scale.o
+ .debug_macro   0x00000eb3       0x1c output/obj/app/scale.o
+ .debug_macro   0x00000ecf       0x3d output/obj/app/sched.o
+ .debug_macro   0x00000f0c       0x22 output/obj/app/sched.o
+ .debug_macro   0x00000f2e       0x70 output/obj/app/timebase.o
+ .debug_macro   0x00000f9e       0x60 output/obj/app/ui.o
+ .debug_macro   0x00000ffe       0x2e output/obj/app/ui.o
+ .debug_macro   0x0000102c       0x22 output/obj/app/ui.o
+ .debug_macro   0x0000104e       0x28 output/obj/app/ui.o
+ .debug_macro   0x00001076       0x46 output/obj/app/ui.o
+ .debug_macro   0x000010bc       0xaf output/obj/drivers/ads1220.o
+ .debug_macro   0x0000116b       0x1c output/obj/drivers/ads1220.o
+ .debug_macro   0x00001187       0xe8 output/obj/drivers/spi.o
+ .debug_macro   0x0000126f       0x97 output/obj/drivers/st7789.o
+ .debug_macro   0x00001306       0x40 output/obj/drivers/st7789.o
+ .debug_macro   0x00001346       0xb3 output/obj/program.o
+ .debug_macro   0x000013f9       0x22 output/obj/program.o
+ .debug_macro   0x0000141b       0x34 output/obj/program.o
 
-.debug_line     0x00000000     0x11d8
+.debug_line     0x00000000     0x2661
  .debug_line    0x00000000      0x15e output/obj/program-entry.o
- .debug_line    0x0000015e      0x3d3 output/obj/drivers/ads1220.o
- .debug_line    0x00000531      0x2d7 output/obj/drivers/spi.o
- .debug_line    0x00000808      0x6f5 output/obj/drivers/st7789.o
- .debug_line    0x00000efd      0x2db output/obj/program.o
+ .debug_line    0x0000015e      0x6f8 output/obj/app/scale.o
+ .debug_line    0x00000856      0x3ad output/obj/app/sched.o
+ .debug_line    0x00000c03      0x13f output/obj/app/timebase.o
+ .debug_line    0x00000d42      0x728 output/obj/app/ui.o
+ .debug_line    0x0000146a      0x3e2 output/obj/drivers/ads1220.o
+ .debug_line    0x0000184c      0x35b output/obj/drivers/spi.o
+ .debug_line    0x00001ba7      0x694 output/obj/drivers/st7789.o
+ .debug_line    0x0000223b      0x426 output/obj/program.o
 
-.debug_str      0x00000000     0x4331
- .debug_str     0x00000000     0x4331 output/obj/program-entry.o
+.debug_str      0x00000000     0x4f6b
+ .debug_str     0x00000000     0x4f6b output/obj/program-entry.o
                                0x38ff (size before relaxing)
- .debug_str     0x00004331     0x3c58 output/obj/drivers/ads1220.o
- .debug_str     0x00004331     0x3cd0 output/obj/drivers/spi.o
- .debug_str     0x00004331     0x3d82 output/obj/drivers/st7789.o
- .debug_str     0x00004331     0x3c1b output/obj/program.o
+ .debug_str     0x00004f6b     0x3dd2 output/obj/app/scale.o
+ .debug_str     0x00004f6b     0x3acf output/obj/app/sched.o
+ .debug_str     0x00004f6b     0x3a4b output/obj/app/timebase.o
+ .debug_str     0x00004f6b     0x3e9d output/obj/app/ui.o
+ .debug_str     0x00004f6b     0x3c90 output/obj/drivers/ads1220.o
+ .debug_str     0x00004f6b     0x3cee output/obj/drivers/spi.o
+ .debug_str     0x00004f6b     0x3d9a output/obj/drivers/st7789.o
+ .debug_str     0x00004f6b     0x3f92 output/obj/program.o
 
 .comment        0x00000000       0x45
  .comment       0x00000000       0x45 output/obj/program-entry.o
                                  0x46 (size before relaxing)
+ .comment       0x00000045       0x46 output/obj/app/scale.o
+ .comment       0x00000045       0x46 output/obj/app/sched.o
+ .comment       0x00000045       0x46 output/obj/app/timebase.o
+ .comment       0x00000045       0x46 output/obj/app/ui.o
  .comment       0x00000045       0x46 output/obj/drivers/ads1220.o
  .comment       0x00000045       0x46 output/obj/drivers/spi.o
  .comment       0x00000045       0x46 output/obj/drivers/st7789.o
@@ -222,17 +346,29 @@ LOAD linker stubs
  .ARM.attributes
                 0x00000000       0x2e output/obj/program-entry.o
  .ARM.attributes
-                0x0000002e       0x2e output/obj/drivers/ads1220.o
+                0x0000002e       0x2e output/obj/app/scale.o
  .ARM.attributes
-                0x0000005c       0x2e output/obj/drivers/spi.o
+                0x0000005c       0x2e output/obj/app/sched.o
  .ARM.attributes
-                0x0000008a       0x2e output/obj/drivers/st7789.o
+                0x0000008a       0x2e output/obj/app/timebase.o
  .ARM.attributes
-                0x000000b8       0x2e output/obj/program.o
+                0x000000b8       0x2e output/obj/app/ui.o
+ .ARM.attributes
+                0x000000e6       0x2e output/obj/drivers/ads1220.o
+ .ARM.attributes
+                0x00000114       0x2e output/obj/drivers/spi.o
+ .ARM.attributes
+                0x00000142       0x2e output/obj/drivers/st7789.o
+ .ARM.attributes
+                0x00000170       0x2e output/obj/program.o
 
-.debug_frame    0x00000000      0x3dc
+.debug_frame    0x00000000      0x724
  .debug_frame   0x00000000       0x28 output/obj/program-entry.o
- .debug_frame   0x00000028       0xfc output/obj/drivers/ads1220.o
- .debug_frame   0x00000124       0x64 output/obj/drivers/spi.o
- .debug_frame   0x00000188      0x1d8 output/obj/drivers/st7789.o
- .debug_frame   0x00000360       0x7c output/obj/program.o
+ .debug_frame   0x00000028       0x9c output/obj/app/scale.o
+ .debug_frame   0x000000c4       0xdc output/obj/app/sched.o
+ .debug_frame   0x000001a0       0x40 output/obj/app/timebase.o
+ .debug_frame   0x000001e0      0x13c output/obj/app/ui.o
+ .debug_frame   0x0000031c      0x10c output/obj/drivers/ads1220.o
+ .debug_frame   0x00000428       0x7c output/obj/drivers/spi.o
+ .debug_frame   0x000004a4      0x1d8 output/obj/drivers/st7789.o
+ .debug_frame   0x0000067c       0xa8 output/obj/program.o

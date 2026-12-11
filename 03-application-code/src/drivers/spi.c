@@ -1,6 +1,5 @@
 #include "spi.h"
 
-/* RM0090 Rev 7, pp. 65, 67: peripheral base addresses. */
 #define REG32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 
 #define RCC_BASE 0x40023800u
@@ -8,11 +7,9 @@
 #define GPIOC_BASE 0x40020800u
 #define SPI2_BASE 0x40003800u
 
-/* RM0090 Rev 7, Sections 6.3.10 (pp. 178-179) and 6.3.13 (pp. 181-183). */
 #define RCC_AHB1ENR REG32(RCC_BASE + 0x30u)
 #define RCC_APB1ENR REG32(RCC_BASE + 0x40u)
 
-/* RM0090 Rev 7, Sections 8.4.1-8.4.4, 8.4.9-8.4.10 (pp. 278-283). */
 #define GPIOB_MODER REG32(GPIOB_BASE + 0x00u)
 #define GPIOB_OTYPER REG32(GPIOB_BASE + 0x04u)
 #define GPIOB_OSPEEDR REG32(GPIOB_BASE + 0x08u)
@@ -25,7 +22,6 @@
 #define GPIOC_PUPDR REG32(GPIOC_BASE + 0x0Cu)
 #define GPIOC_AFRL REG32(GPIOC_BASE + 0x20u)
 
-/* RM0090 Rev 7, Sections 28.5.1-28.5.4 (pp. 901-906). */
 #define SPI2_CR1 REG32(SPI2_BASE + 0x00u)
 #define SPI2_CR2 REG32(SPI2_BASE + 0x04u)
 #define SPI2_SR REG32(SPI2_BASE + 0x08u)
@@ -45,23 +41,19 @@
 #define SPI2_POLL_LIMIT 100000u
 
 void spi2_init(void) {
-  /* Enable GPIOB (bit 1) and GPIOC (bit 2) clocks without altering FSMC ports.
-   */
+
   RCC_AHB1ENR |= (1u << 1) | (1u << 2);
   (void)RCC_AHB1ENR;
 
-  /* Enable SPI2 clock on APB1 (bit 14). */
   RCC_APB1ENR |= (1u << 14);
   (void)RCC_APB1ENR;
 
-  /* PB10 (J2.54) -> SPI2_SCK (AF5, DS8626 Rev 12 Table 9 p. 65). */
   GPIOB_AFRH = (GPIOB_AFRH & ~(0xFu << 8)) | (5u << 8);
   GPIOB_OTYPER &= ~(1u << 10);
   GPIOB_OSPEEDR = (GPIOB_OSPEEDR & ~(3u << 20)) | (2u << 20);
   GPIOB_PUPDR &= ~(3u << 20);
   GPIOB_MODER = (GPIOB_MODER & ~(3u << 20)) | (2u << 20);
 
-  /* PC2 (J2.21) -> SPI2_MISO (AF5), PC3 (J2.24) -> SPI2_MOSI (AF5, p. 66). */
   GPIOC_AFRL =
       (GPIOC_AFRL & ~((0xFu << 8) | (0xFu << 12))) | ((5u << 8) | (5u << 12));
   GPIOC_OTYPER &= ~((1u << 2) | (1u << 3));
@@ -71,7 +63,6 @@ void spi2_init(void) {
   GPIOC_MODER =
       (GPIOC_MODER & ~((3u << 4) | (3u << 6))) | ((2u << 4) | (2u << 6));
 
-  /* Keep SPI2 disabled until a device driver calls spi2_configure(). */
   SPI2_CR1 = 0u;
   SPI2_CR2 = 0u;
 }
@@ -91,7 +82,6 @@ int spi2_configure(const spi_config_t *cfg) {
     return -1;
   }
 
-  /* Master, software NSS high (SSM=1, SSI=1), 8-bit (DFF=0), MSB first. */
   uint32_t cr1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI |
                  (((uint32_t)(cfg->br_div & 7u)) << 3);
   if (cfg->cpol != 0u) {
@@ -101,8 +91,6 @@ int spi2_configure(const spi_config_t *cfg) {
     cr1 |= SPI_CR1_CPHA;
   }
 
-  /* Skip disabling SPE if SPI2 is already enabled with the exact same
-   * mode/speed. */
   if (SPI2_CR1 == (cr1 | SPI_CR1_SPE)) {
     return 0;
   }
@@ -118,7 +106,6 @@ int spi2_configure(const spi_config_t *cfg) {
   SPI2_CR1 = cr1;
   SPI2_CR1 |= SPI_CR1_SPE;
 
-  /* Clear any stale RXNE/OVR state before the next transaction. */
   (void)SPI2_DR;
   (void)SPI2_SR;
   return 0;
@@ -134,8 +121,6 @@ int spi2_transfer_byte(uint8_t tx, uint8_t *rx_out) {
 
   SPI2_DR = (uint32_t)tx;
 
-  /* Always wait for and drain RXNE so OVR never latches on write-only slaves.
-   */
   limit = SPI2_POLL_LIMIT;
   while ((SPI2_SR & SPI_SR_RXNE) == 0u) {
     if (--limit == 0u) {
@@ -148,4 +133,20 @@ int spi2_transfer_byte(uint8_t tx, uint8_t *rx_out) {
     *rx_out = rx;
   }
   return 0;
+}
+
+void spi2_write_pixel_repeat(uint8_t hi, uint8_t lo, uint32_t count) {
+
+  for (uint32_t i = 0u; i < count; ++i) {
+    while ((SPI2_SR & SPI_SR_TXE) == 0u) {
+    }
+    SPI2_DR = (uint32_t)hi;
+    while ((SPI2_SR & SPI_SR_TXE) == 0u) {
+    }
+    SPI2_DR = (uint32_t)lo;
+  }
+  (void)spi2_wait_idle();
+
+  (void)SPI2_DR;
+  (void)SPI2_SR;
 }

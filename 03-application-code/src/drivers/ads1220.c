@@ -9,23 +9,22 @@
 #define GPIOC_OTYPER REG32(GPIOC_BASE + 0x04u)
 #define GPIOC_OSPEED REG32(GPIOC_BASE + 0x08u)
 #define GPIOC_PUPDR  REG32(GPIOC_BASE + 0x0Cu)
+#define GPIOC_IDR    REG32(GPIOC_BASE + 0x10u)
 #define GPIOC_BSRR   REG32(GPIOC_BASE + 0x18u)
 
 #define SYSTICK_CTRL REG32(0xE000E010u)
 #define SYSTICK_LOAD REG32(0xE000E014u)
 #define SYSTICK_VAL  REG32(0xE000E018u)
 
-#define PIN_ADC_CS   (1u << 0) /* PC0, J2.19 */
-#define PIN_ADC_DRDY (1u << 1) /* PC1, J2.22 */
+#define PIN_ADC_CS   (1u << 0)
+#define PIN_ADC_DRDY (1u << 1)
 
-/* TI ADS1220 SPI commands (SBAS501). */
 #define ADS1220_CMD_RESET 0x06u
 #define ADS1220_CMD_START 0x08u
 #define ADS1220_CMD_RDATA 0x10u
-#define ADS1220_CMD_RREG4 0x23u /* Read 4 registers starting at Reg 0 */
-#define ADS1220_CMD_WREG4 0x43u /* Write 4 registers starting at Reg 0 */
+#define ADS1220_CMD_RREG4 0x23u
+#define ADS1220_CMD_WREG4 0x43u
 
-/* Strictly SPI Mode 1 (CPOL=0, CPHA=1); 1 MHz at 16 MHz PCLK1 (br_div=3). */
 static const spi_config_t ads1220_spi_cfg = {
     .cpol   = 0u,
     .cpha   = 1u,
@@ -51,20 +50,17 @@ static void adc_cs_high(void) { GPIOC_BSRR = PIN_ADC_CS; }
 
 void ads1220_init(void)
 {
-    /* Enable GPIOC clock (bit 2) without disturbing other ports. */
+
     RCC_AHB1ENR |= (1u << 2);
     (void)RCC_AHB1ENR;
 
-    /* Preload PC0 (ADC_CS) HIGH (deselected) before enabling output mode. */
     GPIOC_BSRR = PIN_ADC_CS;
 
-    /* PC0 -> push-pull output, high speed, no pull. */
     GPIOC_OTYPER &= ~PIN_ADC_CS;
     GPIOC_OSPEED  = (GPIOC_OSPEED & ~(3u << 0)) | (2u << 0);
     GPIOC_PUPDR  &= ~(3u << 0);
     GPIOC_MODER   = (GPIOC_MODER  & ~(3u << 0)) | (1u << 0);
 
-    /* PC1 (optional ADC_DRDY) -> input, pull-up so floating pin stays HIGH. */
     GPIOC_MODER  &= ~(3u << 2);
     GPIOC_PUPDR   = (GPIOC_PUPDR & ~(3u << 2)) | (1u << 2);
 }
@@ -76,7 +72,7 @@ void ads1220_reset(void)
     (void)spi2_transfer_byte(ADS1220_CMD_RESET, (uint8_t *)0);
     (void)spi2_wait_idle();
     adc_cs_high();
-    /* Datasheet requires >= 50 us + 32*tCLK after RESET; wait 2 ms safely. */
+
     adc_delay_ms(2u);
 }
 
@@ -138,6 +134,12 @@ int ads1220_check_connection(uint8_t readback[4])
     return ok;
 }
 
+int ads1220_drdy_is_low(void)
+{
+
+    return ((GPIOC_IDR & PIN_ADC_DRDY) == 0u) ? 1 : 0;
+}
+
 int32_t ads1220_read_raw(void)
 {
     uint8_t b0 = 0u;
@@ -155,7 +157,7 @@ int32_t ads1220_read_raw(void)
 
     uint32_t raw = ((uint32_t)b0 << 16) | ((uint32_t)b1 << 8) | (uint32_t)b2;
     if ((raw & 0x00800000u) != 0u) {
-        raw |= 0xFF000000u; /* Sign-extend 24-bit two's complement to int32_t */
+        raw |= 0xFF000000u;
     }
     return (int32_t)raw;
 }

@@ -1,131 +1,177 @@
 #include <stdint.h>
 
 #include "ads1220.h"
+#include "scale.h"
+#include "sched.h"
 #include "spi.h"
 #include "st7789.h"
+#include "timebase.h"
+#include "ui.h"
 
 #define REG32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 #define RCC_AHB1ENR  REG32(0x40023830u)
-#define GPIOE_MODER  REG32(0x40021000u)
-#define GPIOE_OTYPER REG32(0x40021004u)
-#define GPIOE_BSRR   REG32(0x40021018u)
-#define SYSTICK_CTRL REG32(0xE000E010u)
-#define SYSTICK_LOAD REG32(0xE000E014u)
-#define SYSTICK_VAL  REG32(0xE000E018u)
+#define GPIOA_MODER  REG32(0x40020000u)
+#define GPIOA_OTYPER REG32(0x40020004u)
+#define GPIOA_BSRR   REG32(0x40020018u)
 
-uint32_t target_count = 30;
-uint32_t pills_counted;
+#define PIN_HEARTBEAT (1u << 6)
 
-static const char hex_digits[16] = {
-    '0', '1', '2', '3', '4', '5', '6', '7',
-    '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
-};
+#define PRIO_ADC_ACQUIRE 0u
+#define PRIO_SCALE_DSP   1u
+#define PRIO_UI_RENDER   2u
+#define PRIO_HEARTBEAT   3u
 
-static void format_4bytes_hex(const uint8_t regs[4], char out[12])
+#define ADC_POLL_PERIOD_US     5000u
+#define ADC_MIN_DRDY_GUARD_US  20000u
+#define ADC_FALLBACK_PERIOD_US 55000u
+
+static int      g_adc_ok;
+static int32_t  g_latest_adc_raw;
+static uint32_t g_last_adc_sample_us;
+static uint32_t g_last_ui_max_us;
+static uint8_t  g_drdy_prev_low;
+static uint8_t  g_spi_tainted;
+static uint8_t  g_ui_holdoff;
+static uint8_t  g_hb_state;
+
+static void heartbeat_gpio_init(void)
 {
-    /* Formats "XX XX XX XX" (11 chars + NUL) without libc. */
-    uint32_t pos = 0u;
-    for (uint32_t i = 0u; i < 4u; ++i) {
-        out[pos++] = hex_digits[(regs[i] >> 4) & 0xFu];
-        out[pos++] = hex_digits[regs[i] & 0xFu];
-        if (i < 3u) {
-            out[pos++] = ' ';
-        }
-    }
-    out[pos] = '\0';
+    RCC_AHB1ENR |= (1u << 0);
+    (void)RCC_AHB1ENR;
+    GPIOA_BSRR    = PIN_HEARTBEAT;
+    GPIOA_OTYPER &= ~PIN_HEARTBEAT;
+    GPIOA_MODER   = (GPIOA_MODER & ~(3u << 12)) | (1u << 12);
 }
 
-static void format_signed_raw(int32_t val, char out[10])
+static void task_adc_acquire(uint32_t now_us, uint32_t fired_events)
 {
-    /* Formats "+0000000" / "-0000000" (8 chars + NUL) without division/libgcc. */
-    static const uint32_t powers[7] = {
-        1000000u, 100000u, 10000u, 1000u, 100u, 10u, 1u
-    };
-    uint32_t mag;
-    if (val < 0) {
-        out[0] = '-';
-        mag = (uint32_t)(-(val + 1)) + 1u;
+    (void)fired_events;
+    if (g_adc_ok == 0) {
+        return;
+    }
+
+    uint32_t since_last = timebase_elapsed_us(g_last_adc_sample_us, now_us);
+    int      drdy_low   = ads1220_drdy_is_low();
+
+    int drdy_edge = (drdy_low != 0 && g_drdy_prev_low == 0 && since_last >= ADC_MIN_DRDY_GUARD_US);
+    int timed_due = (since_last >= ADC_FALLBACK_PERIOD_US);
+    g_drdy_prev_low = (uint8_t)drdy_low;
+
+    if (!drdy_edge && !timed_due) {
+        return;
+    }
+
+    g_last_adc_sample_us = now_us;
+    int32_t sample       = ads1220_read_raw();
+
+    if (g_spi_tainted != 0u) {
+        g_spi_tainted = 0u;
+        g_ui_holdoff  = 1u;
+        return;
+    }
+
+    g_latest_adc_raw = sample;
+    if (g_ui_holdoff != 0u) {
+        g_ui_holdoff = 0u;
+        if (ui_has_pending_work() != 0u) {
+            sched_post_event(EVT_UI_DIRTY);
+        }
+    }
+    sched_post_event(EVT_ADC_SAMPLE);
+}
+
+static void task_scale_engine(uint32_t now_us, uint32_t fired_events)
+{
+    (void)now_us;
+    uint32_t ui_bits = 0u;
+
+    if ((fired_events & EVT_TARE_REQ) != 0u) {
+        scale_request_tare();
+        ui_bits |= UI_DIRTY_STATUS | UI_DIRTY_COUNT | UI_DIRTY_WEIGHT;
+    }
+
+    if ((fired_events & EVT_ADC_SAMPLE) != 0u) {
+        uint32_t chg = scale_process_sample(g_latest_adc_raw);
+        if ((chg & SCALE_CHG_COUNT) != 0u)  { ui_bits |= UI_DIRTY_COUNT; }
+        if ((chg & SCALE_CHG_WEIGHT) != 0u) { ui_bits |= UI_DIRTY_WEIGHT; }
+        if ((chg & SCALE_CHG_RAW) != 0u)    { ui_bits |= UI_DIRTY_RAW; }
+        if ((chg & SCALE_CHG_STATE) != 0u)  { ui_bits |= UI_DIRTY_STATUS; }
+    }
+
+    if (ui_bits != 0u) {
+        ui_mark_dirty(ui_bits);
+        sched_post_event(EVT_UI_DIRTY);
+    }
+}
+
+static void task_ui_render(uint32_t now_us, uint32_t fired_events)
+{
+    (void)now_us;
+    (void)fired_events;
+
+    if (g_ui_holdoff != 0u || ui_has_pending_work() == 0u) {
+        return;
+    }
+
+    uint32_t remaining = ui_render_one_slice();
+    g_spi_tainted = 1u;
+    if (remaining != 0u) {
+
+        sched_post_event(EVT_UI_DIRTY);
+    }
+}
+
+static void task_heartbeat(uint32_t now_us, uint32_t fired_events)
+{
+    (void)now_us;
+    (void)fired_events;
+
+    g_hb_state ^= 1u;
+    if (g_hb_state != 0u) {
+        GPIOA_BSRR = PIN_HEARTBEAT << 16;
+        uint32_t cur_max = sched_get_max_cycle_us();
+        if (cur_max != g_last_ui_max_us) {
+            g_last_ui_max_us = cur_max;
+            ui_mark_dirty(UI_DIRTY_TELEMETRY);
+            sched_post_event(EVT_UI_DIRTY);
+        }
     } else {
-        out[0] = '+';
-        mag = (uint32_t)val;
-    }
-    if (mag > 9999999u) {
-        mag = 9999999u;
-    }
-    for (uint32_t i = 0u; i < 7u; ++i) {
-        uint8_t d = 0u;
-        uint32_t p = powers[i];
-        while (mag >= p) {
-            mag -= p;
-            d++;
-        }
-        out[1u + i] = (char)('0' + d);
-    }
-    out[8] = '\0';
-}
-
-static void start_half_second_timer(void)
-{
-    SYSTICK_CTRL = 0u;
-    SYSTICK_LOAD = 8000000u - 1u; /* 0.5 s at 16 MHz HCLK */
-    SYSTICK_VAL  = 0u;
-    SYSTICK_CTRL = (1u << 2) | 1u;
-}
-
-static void wait_half_second(void)
-{
-    (void)SYSTICK_CTRL;
-    while ((SYSTICK_CTRL & (1u << 16)) == 0u) {
+        GPIOA_BSRR = PIN_HEARTBEAT;
     }
 }
 
 void program(void)
 {
-    /* Configure PE1 as push-pull output without disturbing FSMC PE7..PE15. */
-    const uint32_t pin = 1u << 1;
-    RCC_AHB1ENR |= 1u << 4; /* GPIOEEN */
-    (void)RCC_AHB1ENR;
-    GPIOE_BSRR = pin << 16;
-    GPIOE_OTYPER &= ~pin;
-    GPIOE_MODER = (GPIOE_MODER & ~(3u << 2)) | (1u << 2);
+    uint8_t adc_regs[4];
+    for (uint32_t i = 0u; i < 4u; ++i) {
+        adc_regs[i] = 0u;
+    }
 
-    /* Bring up shared SPI2; park ADC_CS HIGH before touching ST7789. */
+    heartbeat_gpio_init();
+
     spi2_init();
     ads1220_init();
-    st7789_init(); /* Mode 0 @ 4 MHz, rotated 90 degrees clockwise (MADCTL=0x60) */
+    st7789_init();
 
-    /* White background + yellow "HI!" near the top (rotated 90 deg CW). */
-    st7789_clear(ST7789_WHITE);
-    st7789_draw_text_centered(20u, "HI!", ST7789_YELLOW, ST7789_WHITE, 5u);
+    g_adc_ok = ads1220_check_connection(adc_regs);
 
-    /* Check ADS1220 over SPI2 Mode 1 (WREG 0E 04 50 00 -> RREG verify). */
-    uint8_t regs[4];
-    int adc_ok = ads1220_check_connection(regs);
-    char hex_buf[12];
-    format_4bytes_hex(regs, hex_buf);
+    timebase_init();
+    g_last_adc_sample_us = timebase_now_us();
+    g_last_ui_max_us     = 0xFFFFFFFFu;
+    g_drdy_prev_low      = (uint8_t)ads1220_drdy_is_low();
+    g_spi_tainted        = 1u;
+    g_ui_holdoff         = 0u;
+    g_hb_state           = 0u;
 
-    if (adc_ok) {
-        st7789_draw_text_centered(84u,  "ADC OK", ST7789_GREEN, ST7789_WHITE, 4u);
-        st7789_draw_text_centered(126u, hex_buf,  ST7789_BLACK, ST7789_WHITE, 3u);
-    } else {
-        st7789_draw_text_centered(84u,  "ADC NO", ST7789_RED,   ST7789_WHITE, 4u);
-        st7789_draw_text_centered(126u, hex_buf,  ST7789_BLACK, ST7789_WHITE, 3u);
-    }
+    scale_init(g_adc_ok);
+    ui_init(g_adc_ok, adc_regs);
 
-    start_half_second_timer();
+    sched_init();
+    (void)sched_register(PRIO_ADC_ACQUIRE, "adc_acq",   task_adc_acquire,  ADC_POLL_PERIOD_US, 500u,   EVT_NONE);
+    (void)sched_register(PRIO_SCALE_DSP,   "scale_dsp", task_scale_engine, 0u,                 500u,   EVT_ADC_SAMPLE | EVT_TARE_REQ);
+    (void)sched_register(PRIO_UI_RENDER,   "ui_render", task_ui_render,    0u,                 15000u, EVT_UI_DIRTY);
+    (void)sched_register(PRIO_HEARTBEAT,   "heartbeat", task_heartbeat,    500000u,            500u,   EVT_NONE);
 
-    for (;;) {
-        GPIOE_BSRR = pin;
-        if (adc_ok) {
-            /* Read live 24-bit raw bridge sample and display on bottom row. */
-            int32_t raw = ads1220_read_raw();
-            char raw_buf[10];
-            format_signed_raw(raw, raw_buf);
-            st7789_draw_text_centered(176u, raw_buf, ST7789_BLUE, ST7789_WHITE, 3u);
-        }
-        wait_half_second();
-
-        GPIOE_BSRR = pin << 16;
-        wait_half_second();
-    }
+    sched_post_event(EVT_UI_DIRTY);
+    sched_run_forever();
 }
