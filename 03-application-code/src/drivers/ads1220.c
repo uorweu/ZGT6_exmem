@@ -140,24 +140,27 @@ int ads1220_drdy_is_low(void)
     return ((GPIOC_IDR & PIN_ADC_DRDY) == 0u) ? 1 : 0;
 }
 
+int ads1220_read_sample(int32_t *sample)
+{
+    uint8_t bytes[3];
+    if (spi2_configure(&ads1220_spi_cfg) != 0) { spi2_abort(); return -1; }
+    adc_cs_low();
+    int rc = spi2_transfer_byte(ADS1220_CMD_RDATA, (uint8_t *)0);
+    for (uint32_t i = 0; i < 3u && rc == 0; ++i) {
+        rc = spi2_transfer_byte(0u, &bytes[i]);
+    }
+    if (rc == 0) { rc = spi2_wait_idle(); }
+    adc_cs_high();
+    if (rc != 0) { spi2_abort(); return -1; }
+    uint32_t raw = ((uint32_t)bytes[0] << 16) | ((uint32_t)bytes[1] << 8) | bytes[2];
+    if (raw & 0x800000u) { raw |= 0xff000000u; }
+    *sample = (int32_t)raw;
+    return 0;
+}
+
 int32_t ads1220_read_raw(void)
 {
-    uint8_t b0 = 0u;
-    uint8_t b1 = 0u;
-    uint8_t b2 = 0u;
-
-    (void)spi2_configure(&ads1220_spi_cfg);
-    adc_cs_low();
-    (void)spi2_transfer_byte(ADS1220_CMD_RDATA, (uint8_t *)0);
-    (void)spi2_transfer_byte(0x00u, &b0);
-    (void)spi2_transfer_byte(0x00u, &b1);
-    (void)spi2_transfer_byte(0x00u, &b2);
-    (void)spi2_wait_idle();
-    adc_cs_high();
-
-    uint32_t raw = ((uint32_t)b0 << 16) | ((uint32_t)b1 << 8) | (uint32_t)b2;
-    if ((raw & 0x00800000u) != 0u) {
-        raw |= 0xFF000000u;
-    }
-    return (int32_t)raw;
+    int32_t raw = 0;
+    (void)ads1220_read_sample(&raw);
+    return raw;
 }

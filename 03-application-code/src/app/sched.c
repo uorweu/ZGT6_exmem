@@ -1,5 +1,8 @@
 #include "sched.h"
 #include "timebase.h"
+#ifdef ENABLE_SYSVIEW
+#include "sysview_port.h"
+#endif
 
 static sched_task_t sched_tasks[SCHED_MAX_TASKS];
 static uint32_t     sched_pending_events;
@@ -112,7 +115,13 @@ void sched_tick_once(void)
         }
 
         uint32_t t0 = timebase_now_us();
+#ifdef ENABLE_SYSVIEW
+        sysview_task_start((uint8_t)i);
+#endif
         t->fn(t0, matched_events);
+#ifdef ENABLE_SYSVIEW
+        sysview_task_stop();
+#endif
         uint32_t exec_us = timebase_elapsed_us(t0, timebase_now_us());
 
         t->run_count++;
@@ -131,6 +140,9 @@ void sched_tick_once(void)
     }
 
     sched_idle_loops++;
+#ifdef ENABLE_SYSVIEW
+    sysview_enter_idle();
+#endif
 }
 
 _Noreturn void sched_run_forever(void)

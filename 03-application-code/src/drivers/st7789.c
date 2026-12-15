@@ -49,35 +49,31 @@ static void cs_high(void) { GPIOA_BSRR = PIN_CS; }
 static void dc_cmd(void)  { GPIOA_BSRR = PIN_DC << 16; }
 static void dc_data(void) { GPIOA_BSRR = PIN_DC; }
 
-static void st7789_write_cmd(uint8_t cmd)
+static int st7789_write_cmd_data(uint8_t cmd, const uint8_t *data, uint32_t len)
 {
-    (void)spi2_configure(&st7789_spi_cfg);
+    if (spi2_configure(&st7789_spi_cfg) != 0) { return -1; }
     dc_cmd();
     cs_low();
-    (void)spi2_transfer_byte(cmd, (uint8_t *)0);
-    (void)spi2_wait_idle();
-    cs_high();
-}
-
-static void st7789_write_cmd_data(uint8_t cmd, const uint8_t *data, uint32_t len)
-{
-    (void)spi2_configure(&st7789_spi_cfg);
-    dc_cmd();
-    cs_low();
-    (void)spi2_transfer_byte(cmd, (uint8_t *)0);
-    (void)spi2_wait_idle();
-
-    if (len > 0u) {
+    int rc = spi2_transfer_byte(cmd, (uint8_t *)0);
+    if (rc == 0) { rc = spi2_wait_idle(); }
+    if (len && rc == 0) {
         dc_data();
-        for (uint32_t i = 0u; i < len; ++i) {
-            (void)spi2_transfer_byte(data[i], (uint8_t *)0);
+        for (uint32_t i = 0u; i < len && rc == 0; ++i) {
+            rc = spi2_transfer_byte(data[i], (uint8_t *)0);
         }
-        (void)spi2_wait_idle();
+        if (rc == 0) { rc = spi2_wait_idle(); }
     }
     cs_high();
+    if (rc != 0) { spi2_abort(); }
+    return rc;
 }
 
-static void st7789_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
+static void st7789_write_cmd(uint8_t cmd)
+{
+    (void)st7789_write_cmd_data(cmd, (const uint8_t *)0, 0u);
+}
+
+static int st7789_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
 {
     uint16_t cx0 = (uint16_t)(x0 + st7789_x_off);
     uint16_t cx1 = (uint16_t)(x1 + st7789_x_off);
@@ -89,14 +85,14 @@ static void st7789_set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1
     col_args[1] = (uint8_t)(cx0 & 0xFFu);
     col_args[2] = (uint8_t)(cx1 >> 8);
     col_args[3] = (uint8_t)(cx1 & 0xFFu);
-    st7789_write_cmd_data(0x2Au, col_args, 4u);
+    if (st7789_write_cmd_data(0x2Au, col_args, 4u) != 0) { return -1; }
 
     uint8_t row_args[4];
     row_args[0] = (uint8_t)(cy0 >> 8);
     row_args[1] = (uint8_t)(cy0 & 0xFFu);
     row_args[2] = (uint8_t)(cy1 >> 8);
     row_args[3] = (uint8_t)(cy1 & 0xFFu);
-    st7789_write_cmd_data(0x2Bu, row_args, 4u);
+    return st7789_write_cmd_data(0x2Bu, row_args, 4u);
 }
 
 void st7789_set_rotation(uint8_t rot)
@@ -183,27 +179,33 @@ void st7789_init(void)
     st7789_init_mode(0u, 0u);
 }
 
+static int begin_pixels(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
+{
+    if (st7789_set_window(x, y, x + w - 1u, y + h - 1u) != 0) {
+        spi2_abort();
+        return -1;
+    }
+    dc_cmd();
+    cs_low();
+    if (spi2_transfer_byte(0x2Cu, (uint8_t *)0) != 0 || spi2_wait_idle() != 0) {
+        cs_high();
+        spi2_abort();
+        return -1;
+    }
+    dc_data();
+    return 0;
+}
+
 void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color)
 {
     if (w == 0u || h == 0u) {
         return;
     }
 
-    st7789_set_window(x, y, (uint16_t)(x + w - 1u), (uint16_t)(y + h - 1u));
-
-    uint8_t hi = (uint8_t)(color >> 8);
-    uint8_t lo = (uint8_t)(color & 0xFFu);
-    uint32_t total = (uint32_t)w * (uint32_t)h;
-
-    (void)spi2_configure(&st7789_spi_cfg);
-    dc_cmd();
-    cs_low();
-    (void)spi2_transfer_byte(0x2Cu, (uint8_t *)0);
-    (void)spi2_wait_idle();
-
-    dc_data();
-    spi2_write_pixel_repeat(hi, lo, total);
+    if (begin_pixels(x, y, w, h) != 0) { return; }
+    int rc = spi2_write_pixel_repeat((uint8_t)(color >> 8), (uint8_t)color, (uint32_t)w * h);
     cs_high();
+    if (rc != 0) { spi2_abort(); }
 }
 
 void st7789_clear(uint16_t color)
@@ -276,41 +278,42 @@ static const uint8_t *lookup_glyph(char c)
     return font_table[count - 1u].rows;
 }
 
-void st7789_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg, uint8_t scale)
+int st7789_draw_glyph_row(uint16_t x, uint16_t y, char c, uint16_t fg,
+                          uint16_t bg, uint8_t scale, uint8_t row)
 {
-    if (scale == 0u) {
-        return;
-    }
-    const uint8_t *rows = lookup_glyph(c);
-    uint16_t cw = (uint16_t)(5u * scale);
-    uint16_t ch = (uint16_t)(7u * scale);
-
-    st7789_set_window(x, y, (uint16_t)(x + cw - 1u), (uint16_t)(y + ch - 1u));
-
-    uint8_t fg_hi = (uint8_t)(fg >> 8);
-    uint8_t fg_lo = (uint8_t)(fg & 0xFFu);
-    uint8_t bg_hi = (uint8_t)(bg >> 8);
-    uint8_t bg_lo = (uint8_t)(bg & 0xFFu);
-
-    (void)spi2_configure(&st7789_spi_cfg);
-    dc_cmd();
-    cs_low();
-    (void)spi2_transfer_byte(0x2Cu, (uint8_t *)0);
-    (void)spi2_wait_idle();
-
-    dc_data();
-    for (uint8_t r = 0u; r < 7u; ++r) {
-        uint8_t bits = rows[r];
-        for (uint8_t sy = 0u; sy < scale; ++sy) {
-            for (uint8_t col = 0u; col < 5u; ++col) {
-                uint8_t on = (uint8_t)((bits >> (4u - col)) & 1u);
-                spi2_write_pixel_repeat(on ? fg_hi : bg_hi,
-                                        on ? fg_lo : bg_lo,
-                                        (uint32_t)scale);
-            }
+    uint8_t pixels[50];
+    if (scale == 0u || scale > 5u || row >= 7u * scale) { return -1; }
+    uint8_t bits = lookup_glyph(c)[row / scale];
+    uint32_t n = 0u;
+    for (uint8_t col = 0u; col < 5u; ++col) {
+        uint16_t color = (bits & (16u >> col)) ? fg : bg;
+        for (uint8_t i = 0u; i < scale; ++i) {
+            pixels[n++] = (uint8_t)(color >> 8);
+            pixels[n++] = (uint8_t)color;
         }
     }
+    if (begin_pixels(x, y + row, 5u * scale, 1u) != 0) { return -1; }
+    int rc = spi2_write_pixels(pixels, n);
     cs_high();
+    if (rc != 0) { spi2_abort(); }
+    return rc;
+}
+
+void st7789_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg, uint8_t scale)
+{
+    if (scale > 5u) {
+        const uint8_t *rows = lookup_glyph(c);
+        for (uint8_t r = 0u; r < 7u; ++r) {
+            for (uint8_t col = 0u; col < 5u; ++col) {
+                uint16_t color = (rows[r] & (16u >> col)) ? fg : bg;
+                st7789_fill_rect(x + scale * col, y + scale * r, scale, scale, color);
+            }
+        }
+        return;
+    }
+    for (uint8_t row = 0u; row < 7u * scale; ++row) {
+        if (st7789_draw_glyph_row(x, y, c, fg, bg, scale, row) != 0) { return; }
+    }
 }
 
 void st7789_draw_text(uint16_t x, uint16_t y, const char *text, uint16_t fg, uint16_t bg, uint8_t scale)

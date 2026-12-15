@@ -15,6 +15,7 @@ void    ads1220_read_regs(uint8_t out[4]);
 void    ads1220_start(void);
 int     ads1220_check_connection(uint8_t readback[4]);
 int     ads1220_drdy_is_low(void);
+int ads1220_read_sample(int32_t *sample);
 int32_t ads1220_read_raw(void);
 
 #endif

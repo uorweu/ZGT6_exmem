@@ -1,0 +1,4 @@
+/nor-only/bootstrap.elf
+/nor-only/bootstrap.map
+/nor-external-sram/bootstrap.elf
+/nor-external-sram/bootstrap.map

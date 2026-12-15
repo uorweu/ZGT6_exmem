@@ -14,15 +14,15 @@
             "showDevDebugOutput": "none"
         },
         {
-            "name": "Debug bootstrap",
+            "name": "Debug NOR-only bootstrap",
             "type": "cortex-debug",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "executable": "${workspaceFolder}/bootstrap.elf",
+            "executable": "${workspaceFolder}/nor-only/bootstrap.elf",
             "servertype": "external",
             "gdbTarget": "localhost:3333",
             "armToolchainPath": "/home/norman/dev/toolchains/stm32/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin",
-            "runToEntryPoint": "blink"
+            "runToEntryPoint": "main"
         },
         {
     "name": "Debug custom startup",

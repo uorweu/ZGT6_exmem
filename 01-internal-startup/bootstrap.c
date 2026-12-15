@@ -1,4 +1,4 @@
-#include <stdint.h>
+#include "bootstrap.h"
 
 /* because the startup file startup file will call these function but we will
  * link them with -nostdlib so there will be no function to be return that will
@@ -9,14 +9,9 @@ void __libc_init_array(void) {}
 
 /* RM0090 Rev 7, page 65: peripheral base addresses. */
 #define RCC_BASE 0x40023800u
-#define GPIOD_BASE 0x40020C00u
-#define GPIOE_BASE 0x40021000u
-/* ADDRESS LINES */
 #define GPIOF_BASE 0x40021400u
-#define GPIOG_BASE 0x40021800u
 
 /* FSMC_BRC1 register control the address and data line */
-#define FSMC_REG_BASE 0xA0000000u
 #define FSMC_BCR1 (*(volatile uint32_t *)(FSMC_REG_BASE + 0x00u))
 #define FSMC_BTR1 (*(volatile uint32_t *)(FSMC_REG_BASE + 0x04u))
 
@@ -40,7 +35,7 @@ void __libc_init_array(void) {}
 /* +0x24: Alternate-function selection for pins PD8-PD15. */
 #define GPIOD_AFRH (*(volatile uint32_t *)(GPIOD_BASE + 0x24u))
 
-static void gpio_select_af12(uintptr_t gpio_base, unsigned pin) {
+void gpio_select_af12(uintptr_t gpio_base, unsigned pin) {
   uintptr_t offset;
   if (pin < 8u) {
     offset = 0x20u;
@@ -73,7 +68,7 @@ static void gpio_select_af12(uintptr_t gpio_base, unsigned pin) {
   *moder = (*moder & ~(0b11u << speed_shift)) | (0b10u << speed_shift);
 }
 
-void jump(void) {
+_Noreturn void jump(void) {
   __asm__ volatile("cpsid i");
   __asm__ volatile("dsb sy\n\t"
                    "isb sy"
@@ -86,7 +81,7 @@ void jump(void) {
   }
 }
 
-int main(void) {
+void fsmc_init_nor(void) {
   /* Clock enables: bits 6:3 = 1111 -> GPIO G/F/E/D enabled. */
   RCC_AHB1ENR |= 0x00000078u;
   /* Clock enable: bit 0 = 1 -> FSMC enabled. */
@@ -190,10 +185,10 @@ int main(void) {
   FSMC_BCR1 |= (1u << 6);
   /* WREN [12] = 0: disable writes to the NOR flash bank */
   FSMC_BCR1 &= ~(1u << 12);
-  /* Verified breadboard NOR timing at 16 MHz HCLK (~18x faster than 0x0FFFFFFF):
-   * ADDSET[3:0] = 4 (250 ns), DATAST[15:8] = 8 (500 ns), BUSTURN[19:16] = 2 (125 ns). */
-  FSMC_BTR1 = 0x00020804u;
+  /* Tuned breadboard NOR timing at 16 MHz HCLK (62.5 ns/tick):
+   * ADDSET[3:0] = 2 (125 ns), DATAST[15:8] = 3 (187.5 ns) -> 312.5 ns access
+   * (extra noise margin over 5 HCLK to prevent transient fetch bit-flips on breadboard),
+   * BUSTURN[19:16] = 1 (62.5 ns), matching FSMC_BTR2. */
+  FSMC_BTR1 = 0x00010302u;
   FSMC_BCR1 |= (1u << 0);
-
-  jump();
 }

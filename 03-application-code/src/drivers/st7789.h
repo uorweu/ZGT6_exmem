@@ -20,6 +20,7 @@ void st7789_init(void);
 void st7789_set_rotation(uint8_t rot);
 void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
 void st7789_clear(uint16_t color);
+int st7789_draw_glyph_row(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg, uint8_t scale, uint8_t row);
 void st7789_draw_char_scaled(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg, uint8_t scale);
 void st7789_draw_text(uint16_t x, uint16_t y, const char *text, uint16_t fg, uint16_t bg, uint8_t scale);
 void st7789_draw_text_centered(uint16_t y, const char *text, uint16_t fg, uint16_t bg, uint8_t scale);

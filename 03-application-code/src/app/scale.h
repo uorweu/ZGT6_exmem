@@ -21,6 +21,7 @@ typedef struct {
 typedef struct {
 
     int32_t  counts_per_gram;
+    int32_t  counts_per_100g;
     int32_t  stable_band_counts;
     uint32_t active_preset_idx;
 
@@ -30,6 +31,9 @@ typedef struct {
     int32_t       net_counts;
     int32_t       window_span;
     int32_t       weight_mg;
+    int32_t       display_cg;
+    uint32_t      counts_per_pill_q8;
+    uint8_t       learned_notice;
     uint32_t      sample_count;
     scale_state_t state;
 } scale_context_t;
@@ -39,6 +43,7 @@ extern uint32_t pills_counted;
 
 void                   scale_init(int adc_ok);
 void                   scale_request_tare(void);
+int                    scale_learn_ten(void);
 void                   scale_select_preset(uint32_t idx);
 const pill_preset_t   *scale_get_preset(void);
 const scale_context_t *scale_get_context(void);

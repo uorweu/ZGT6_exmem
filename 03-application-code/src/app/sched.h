@@ -8,6 +8,8 @@
 #define EVT_NONE       0u
 #define EVT_ADC_SAMPLE (1u << 0)
 #define EVT_UI_DIRTY   (1u << 1)
+#define EVT_PRESET_REQ (1u << 3)
+#define EVT_LEARN_REQ (1u << 4)
 #define EVT_TARE_REQ   (1u << 2)
 
 typedef void (*sched_fn_t)(uint32_t now_us, uint32_t fired_events);

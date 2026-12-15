@@ -38,7 +38,19 @@
 #define SPI_SR_TXE (1u << 1)
 #define SPI_SR_BSY (1u << 7)
 
-#define SPI2_POLL_LIMIT 100000u
+#define SPI2_POLL_LIMIT 2048u
+
+static uint32_t tx_sequence;
+
+uint32_t spi2_tx_sequence(void) {
+  return tx_sequence;
+}
+
+void spi2_abort(void) {
+  volatile uint32_t *reset = (volatile uint32_t *)(RCC_BASE + 0x20u);
+  *reset |= 1u << 14;
+  *reset &= ~(1u << 14);
+}
 
 void spi2_init(void) {
 
@@ -120,6 +132,7 @@ int spi2_transfer_byte(uint8_t tx, uint8_t *rx_out) {
   }
 
   SPI2_DR = (uint32_t)tx;
+  ++tx_sequence;
 
   limit = SPI2_POLL_LIMIT;
   while ((SPI2_SR & SPI_SR_RXNE) == 0u) {
@@ -135,18 +148,32 @@ int spi2_transfer_byte(uint8_t tx, uint8_t *rx_out) {
   return 0;
 }
 
-void spi2_write_pixel_repeat(uint8_t hi, uint8_t lo, uint32_t count) {
-
-  for (uint32_t i = 0u; i < count; ++i) {
-    while ((SPI2_SR & SPI_SR_TXE) == 0u) {
-    }
-    SPI2_DR = (uint32_t)hi;
-    while ((SPI2_SR & SPI_SR_TXE) == 0u) {
-    }
-    SPI2_DR = (uint32_t)lo;
+static inline int write_tx(uint8_t value) {
+  uint32_t limit = SPI2_POLL_LIMIT;
+  while ((SPI2_SR & SPI_SR_TXE) == 0u) {
+    if (--limit == 0u) { return -1; }
   }
-  (void)spi2_wait_idle();
+  SPI2_DR = value;
+  return 0;
+}
 
+static int finish_pixels(void) {
+  int result = spi2_wait_idle();
   (void)SPI2_DR;
   (void)SPI2_SR;
+  return result;
+}
+
+int spi2_write_pixels(const uint8_t *bytes, uint32_t length) {
+  for (uint32_t i = 0; i < length; ++i) {
+    if (write_tx(bytes[i]) != 0) { return -1; }
+  }
+  return finish_pixels();
+}
+
+int spi2_write_pixel_repeat(uint8_t hi, uint8_t lo, uint32_t count) {
+  for (uint32_t i = 0; i < count; ++i) {
+    if (write_tx(hi) != 0 || write_tx(lo) != 0) { return -1; }
+  }
+  return finish_pixels();
 }
