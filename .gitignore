@@ -16,9 +16,11 @@ output/
 03-application-code/loadcell-cal-test/
 03-application-code/sysview/
 *.SVDat
+demo/
 
 .DS_Store
 *~
 *.swp
 .clangd
 compile_commands.json
+.cache/

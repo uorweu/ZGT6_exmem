@@ -186,9 +186,8 @@ void fsmc_init_nor(void) {
   /* WREN [12] = 0: disable writes to the NOR flash bank */
   FSMC_BCR1 &= ~(1u << 12);
   /* Tuned breadboard NOR timing at 16 MHz HCLK (62.5 ns/tick):
-   * ADDSET[3:0] = 2 (125 ns), DATAST[15:8] = 3 (187.5 ns) -> 312.5 ns access
-   * (extra noise margin over 5 HCLK to prevent transient fetch bit-flips on breadboard),
-   * BUSTURN[19:16] = 1 (62.5 ns), matching FSMC_BTR2. */
-  FSMC_BTR1 = 0x00010302u;
+   * ADDSET[3:0] = 1 (62.5 ns), DATAST[15:8] = 2 (125 ns) -> 187.5 ns access,
+   * BUSTURN[19:16] = 1 (62.5 ns) -> 5 HCLK total. */
+  FSMC_BTR1 = 0x00010201u;
   FSMC_BCR1 |= (1u << 0);
 }
